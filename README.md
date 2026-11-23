@@ -1,6 +1,6 @@
 # JoyLink Android · 实验三
 
-JoyLink 使用原生安卓界面，沿用暖白底、红色点缀和双列卡带页面。0.4.0 版提供卡带浏览、本机心愿单和从租赁试算到提交归还的顾客订单流程。
+JoyLink 使用原生安卓界面，沿用暖白底、红色点缀和双列卡带页面。0.4.1 版精简了卡带库和心愿单，订单页参考 Web 端的卡片布局，按状态展示操作，并将费用与物流分组。
 
 ## 租赁流程
 
@@ -13,7 +13,7 @@ JoyLink 使用原生安卓界面，沿用暖白底、红色点缀和双列卡带
 
 ## 直接体验
 
-安装 `JoyLink-0.4.0-debug.apk`，打开桌面上的 **JoyLink**。最低支持 Android 8.0（API 26）。这是课程开发用调试安装包，也可用 `:app:assembleDebug` 构建。
+安装 `JoyLink-0.4.1-debug.apk`，打开桌面上的 **JoyLink**。最低支持 Android 8.0（API 26）。这是课程开发用调试安装包，也可用 `:app:assembleDebug` 构建。
 
 1. 在“发现”中浏览、搜索游戏或选择分类。
 2. 点击封面查看详情，点击“加入心愿单”。列表的心形按钮也可以收藏或移除。
@@ -89,7 +89,7 @@ $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 
 `DatabaseContractTest` 包含 7 项数据库验证，使用独立临时数据库。`AppFlowTest` 操作测试设备上的应用心愿单，会重建编号 1 的塞尔达收藏作为测试数据，应在专用测试模拟器中运行。
 
-`RentalFlowTest` 覆盖从费用试算到顾客登录入口。`RentalOrdersContractTest` 使用模拟 HTTP 响应，覆盖会话和 CSRF、下单断线恢复、库存不足、模拟支付、取消退款、确认收货、归还和支付超时。
+`RentalFlowTest` 覆盖从费用试算到顾客登录入口。`RentalOrdersContractTest` 使用模拟 HTTP 响应，覆盖会话和 CSRF、下单断线恢复、库存不足、模拟支付、取消退款、确认收货、归还和支付超时。`OrderDetailPresentationTest` 验证费用行、物流和操作随订单状态更新。
 
 断网冷启动验证必须接在 `AppFlowTest` 成功之后，在模拟器设置中关闭 Wi-Fi 和移动数据，再强制停止应用并运行：
 

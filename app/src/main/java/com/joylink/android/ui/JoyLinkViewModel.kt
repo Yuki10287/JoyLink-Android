@@ -14,8 +14,12 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
 data class UiMessage(val text: String, val undo: WishlistEntry? = null)
-data class CatalogState(val cards: List<GameCard> = emptyList(), val total: Int = 0, val refreshing: Boolean = false,
-    val updatedAt: Long = 0, val error: String? = null, val ready: Boolean = false)
+data class CatalogState(
+    val cards: List<GameCard> = emptyList(),
+    val refreshing: Boolean = false,
+    val error: String? = null,
+    val ready: Boolean = false,
+)
 data class DetailState(val game: Game?, val favorite: WishlistEntry?, val fromSnapshot: Boolean)
 
 class JoyLinkViewModel(val repository: JoyLinkRepository, private val saved: SavedStateHandle) : ViewModel() {
@@ -29,10 +33,10 @@ class JoyLinkViewModel(val repository: JoyLinkRepository, private val saved: Sav
     val wishlist = repository.wishlist.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     private val matching = combine(repository.games, wishlist, query, category) { games, wishes, q, c ->
         val ids = wishes.mapTo(hashSetOf()) { it.gameId }
-        games.filter { matches(it, q, c) }.map { GameCard(it, it.id in ids) } to games.size
+        games.filter { matches(it, q, c) }.map { GameCard(it, it.id in ids) }
     }
-    val catalog = combine(matching, repository.refreshing, repository.metadata, repository.message, initialized) { result, refreshing, meta, error, ready ->
-        CatalogState(result.first, result.second, refreshing, meta?.updatedAt ?: 0, error, ready)
+    val catalog = combine(matching, repository.refreshing, repository.message, initialized) { cards, refreshing, error, ready ->
+        CatalogState(cards, refreshing, error, ready)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), CatalogState())
     val initializationError = initError.asStateFlow()
 

@@ -28,11 +28,12 @@ class LoginFragment : Fragment(R.layout.fragment_login) {
             if (!validUsername || password.isEmpty()) return@setOnClickListener
 
             binding.loginSubmit.isEnabled = false
-            binding.loginMessage.showOrderMessage(null)
+            binding.loginMessage.showOrderMessage(R.string.account_signing_in)
             viewLifecycleOwner.lifecycleScope.launch {
                 try {
                     rentalRequest(binding.loginMessage::showOrderMessage) {
                         activity.rentalOrders.signIn(username, password)
+                        binding.loginMessage.showOrderMessage(null)
                         binding.loginPassword.text?.clear()
                         ViewCompat.getWindowInsetsController(binding.root)?.hide(WindowInsetsCompat.Type.ime())
                         if (viewLifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {

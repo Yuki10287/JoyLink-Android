@@ -15,7 +15,6 @@ class JoyLinkRepository(private val context: Context, val database: JoyLinkDatab
     val scopeId = "device-local"
     val games = database.games().observeGames()
     val wishlist = database.wishlist().observeEntries(scopeId)
-    val metadata = database.games().observeMetadata()
     private val refreshMutex = Mutex()
     private val _refreshing = MutableStateFlow(false)
     val refreshing = _refreshing.asStateFlow()

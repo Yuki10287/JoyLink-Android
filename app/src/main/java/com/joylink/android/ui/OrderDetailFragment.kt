@@ -128,27 +128,25 @@ class OrderDetailFragment : Fragment(R.layout.fragment_order_detail) {
         super.onDestroyView()
     }
 
-    private fun showOrder(binding: FragmentOrderDetailBinding, order: OrderDetails, message: Int? = null) {
+    internal fun showOrder(binding: FragmentOrderDetailBinding, order: OrderDetails, message: Int? = null) {
         val summary = order.summary
-        binding.orderDetailStatus.setText(orderStatusLabel(summary.status))
-        binding.orderDetailNumber.text = getString(R.string.order_number, summary.id)
-        binding.orderDetailGames.text = summary.gameNames.joinToString("、")
-        binding.orderDetailAmounts.text = listOf(
-            getString(R.string.rental_rent, summary.days, getString(R.string.rental_currency, summary.rent)),
-            getString(R.string.rental_deposit, getString(R.string.rental_currency, summary.deposit)),
-            getString(R.string.order_total, summary.total),
-        ).joinToString("\n")
+        binding.orderDetailStatus.showOrderStatus(summary.status)
+        binding.orderDetailNumber.text = getString(R.string.order_meta, summary.id, orderTime(summary.createdAt))
+        binding.orderDetailGames.text = summary.games.joinToString("、") { it.name }
+        binding.orderDetailDays.text = getString(R.string.checkout_days, summary.days)
+        val first = summary.games.firstOrNull()
+        binding.orderDetailCover.showCover(first?.id, first?.coverUrl)
+        binding.orderDetailRent.showFact(R.string.order_label_rent, currency(summary.rent))
+        binding.orderDetailDeposit.showFact(R.string.order_label_deposit, currency(summary.deposit))
+        binding.orderDetailTotal.showFact(R.string.order_label_total, currency(summary.total))
+        binding.orderDetailTotal.orderFactValue.setTextAppearance(R.style.Text_JoyLink_Price)
+        binding.orderDetailRefund.showFact(R.string.order_label_refund, order.refundAmount?.let(::currency))
         binding.orderDetailDelivery.text = getString(R.string.order_delivery_address, order.recipient, order.phone, order.address)
-        binding.orderDetailDates.text = buildList {
-            add(getString(R.string.order_created_at, orderTime(summary.createdAt)))
-            if (summary.status == "PENDING_PAYMENT") {
-                add(getString(R.string.order_payment_due, orderTime(order.paymentDueAt)))
-            }
-            order.shippingTracking?.let { add(getString(R.string.order_shipment, it)) }
-            order.returnDueAt?.let { add(getString(R.string.order_return_due, orderTime(it))) }
-            order.returnTracking?.let { add(getString(R.string.order_return_shipment, it)) }
-            order.refundAmount?.let { add(getString(R.string.order_refund_amount, it)) }
-        }.joinToString("\n")
+        val paymentDue = order.paymentDueAt.takeIf { summary.status == "PENDING_PAYMENT" }
+        binding.orderDetailPaymentDue.showFact(R.string.order_label_payment_due, paymentDue?.let(::deadline))
+        binding.orderDetailShipped.showFact(R.string.order_label_shipment, order.shippingTracking)
+        binding.orderDetailReturnDue.showFact(R.string.order_label_return_due, order.returnDueAt?.let(::deadline))
+        binding.orderDetailReturnTracking.showFact(R.string.order_label_return_tracking, order.returnTracking)
         val primary = primaryAction(summary.status)
         binding.orderDetailPrimary.isVisible = primary != null
         binding.orderDetailPrimary.isEnabled = true
@@ -160,6 +158,10 @@ class OrderDetailFragment : Fragment(R.layout.fragment_order_detail) {
         )
         binding.orderDetailContent.isVisible = true
     }
+
+    private fun currency(value: String) = getString(R.string.rental_currency, value)
+
+    private fun deadline(value: String) = getString(R.string.order_deadline, orderTime(value))
 
     private fun primaryAction(status: String) = OrderAction.entries.firstOrNull {
         it != OrderAction.CANCEL && it.isAvailable(status)

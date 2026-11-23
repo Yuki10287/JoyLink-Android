@@ -160,7 +160,9 @@ internal class RentalApi(
     private fun orderSummary(json: JSONObject, gamesField: String) = OrderSummary(
         id = json.getString("id"),
         status = json.getString("status"),
-        gameNames = json.getJSONArray(gamesField).objects { it.getString("gameName") },
+        games = json.getJSONArray(gamesField).objects { game ->
+            OrderGame(game.nullableString("gameId"), game.getString("gameName"), game.nullableString("coverUrl"))
+        },
         days = json.getInt("rentalDays"),
         rent = json.getString("rentAmount"),
         deposit = json.getString("depositAmount"),

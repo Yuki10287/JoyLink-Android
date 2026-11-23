@@ -31,7 +31,7 @@ class DetailFragment : Fragment() {
                     b.missing.isVisible = game == null; b.details.isVisible = game != null
                     if(game == null) { b.missing.setText(R.string.no_game); return@collect }
                     b.name.text = game.name
-                    if(lastCover != game.coverUrl) { b.cover.showCover(game); lastCover = game.coverUrl }
+                    if(lastCover != game.coverUrl) { b.cover.showCover(game, animate = true); lastCover = game.coverUrl }
                     b.tags.text = "Nintendo Switch  ·  ${game.categoryName}\n${game.playersLabel}  ·  ${game.languageLabel}"
                     b.price.text = "¥${game.dailyRent} /天"; b.deposit.text = "押金 ¥${game.deposit}"
                     b.stock.text = if(game.availableStock > 0) "参考库存 ${game.availableStock} 张" else "暂无库存"

@@ -12,6 +12,10 @@ import com.joylink.android.databinding.ItemOrderBinding
 internal class OrderAdapter(private val onOrderSelected: (String) -> Unit) :
     ListAdapter<OrderSummary, OrderAdapter.Holder>(DIFF) {
 
+    init {
+        stateRestorationPolicy = StateRestorationPolicy.PREVENT_WHEN_EMPTY
+    }
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder =
         Holder(ItemOrderBinding.inflate(LayoutInflater.from(parent.context), parent, false))
 
@@ -19,10 +23,14 @@ internal class OrderAdapter(private val onOrderSelected: (String) -> Unit) :
         val order = getItem(position)
         val binding = holder.binding
         val context = binding.root.context
-        binding.orderRowMetadata.text = context.getString(R.string.orders_row_info, order.id, orderTime(order.createdAt))
-        binding.orderRowStatus.setText(orderStatusLabel(order.status))
-        binding.orderRowGames.text = order.gameNames.joinToString("、")
-        binding.orderRowTotal.text = context.getString(R.string.orders_row_total, order.days, order.total)
+        binding.orderRowMetadata.text = context.getString(R.string.order_number, order.id)
+        binding.orderRowDate.text = orderTime(order.createdAt)
+        binding.orderRowStatus.showOrderStatus(order.status)
+        binding.orderRowGames.text = order.games.joinToString("、") { it.name }
+        binding.orderRowDays.text = context.getString(R.string.checkout_days, order.days)
+        binding.orderRowTotal.text = context.getString(R.string.rental_currency, order.total)
+        val first = order.games.firstOrNull()
+        binding.orderRowCover.showCover(first?.id, first?.coverUrl)
         binding.root.setOnClickListener { onOrderSelected(order.id) }
     }
 

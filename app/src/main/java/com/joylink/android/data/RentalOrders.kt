@@ -26,10 +26,12 @@ internal data class RentalAccountState(
     val attempt: CheckoutAttempt? = null,
 )
 
+internal data class OrderGame(val id: String?, val name: String, val coverUrl: String?)
+
 internal data class OrderSummary(
     val id: String,
     val status: String,
-    val gameNames: List<String>,
+    val games: List<OrderGame>,
     val days: Int,
     val rent: String,
     val deposit: String,

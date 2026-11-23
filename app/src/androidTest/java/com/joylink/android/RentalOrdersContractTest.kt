@@ -38,7 +38,7 @@ class RentalOrdersContractTest {
     }
 
     @Test
-    fun signsInAndUsesTheSameConfirmationForCreatingAndReadingTheOrder() = runBlocking {
+    fun followsTheSameOrderFromCheckoutThroughReturnAndRefund() = runBlocking {
         val fixture = RentalHttpFixture()
         val repository = repository(fixture)
         fixture.expectLogin()
@@ -68,6 +68,25 @@ class RentalOrdersContractTest {
                 .put("list", JSONArray().put(order().put("games", games()))))
         }
         fixture.expect("GET", "/api/orders/72") { succeed(order()) }
+        fixture.expect("POST", "/api/orders/72/payment") { request ->
+            assertOrderWrite(request)
+            succeed(order().put("status", "PENDING_SHIPMENT"))
+        }
+        fixture.expect("GET", "/api/orders/72") {
+            succeed(order().put("status", "SHIPPED").put("shippingTracking", "SF000001"))
+        }
+        fixture.expect("POST", "/api/orders/72/receipt") { request ->
+            assertOrderWrite(request)
+            succeed(order().put("status", "RENTING"))
+        }
+        fixture.expect("POST", "/api/orders/72/return") { request ->
+            assertOrderWrite(request)
+            assertEquals("SF000002", request.body.getString("tracking"))
+            succeed(order().put("status", "RETURNING"))
+        }
+        fixture.expect("GET", "/api/orders/72") {
+            succeed(order().put("status", "COMPLETED").put("refundAmount", "40.00"))
+        }
         fixture.expect("POST", "/api/auth/logout") { request ->
             assertEquals("csrf-after-login", request.headers["X-XSRF-TOKEN"])
             succeed(JSONObject.NULL)
@@ -82,10 +101,26 @@ class RentalOrdersContractTest {
         assertEquals("72", repository.state.value.attempt?.orderId)
         val listed = repository.listOrders("9", 1)
         assertFalse(listed.hasMore)
-        assertEquals(listOf("测试卡带"), listed.orders.single().gameNames)
+        val preview = listed.orders.single().games.single()
+        assertEquals("测试卡带", preview.name)
+        assertEquals("1", preview.id)
+        assertEquals("/media/games/1.jpg", preview.coverUrl)
         assertEquals("测试地址", repository.order("9", "72").address)
         repository.acknowledgeOrder("9", "72")
         assertNull(repository.state.value.attempt)
+        val paid = repository.updateOrder("9", submitted.summary.id, OrderAction.PAY)
+        assertEquals("PENDING_SHIPMENT", paid.summary.status)
+        val shipped = repository.order("9", submitted.summary.id)
+        assertEquals("SHIPPED", shipped.summary.status)
+        assertEquals("SF000001", shipped.shippingTracking)
+        val received = repository.updateOrder("9", submitted.summary.id, OrderAction.RECEIVE)
+        assertEquals("RENTING", received.summary.status)
+        val returned = repository.updateOrder("9", submitted.summary.id, OrderAction.RETURN, "SF000002")
+        assertEquals("RETURNING", returned.summary.status)
+        val completed = repository.order("9", submitted.summary.id)
+        assertEquals(submitted.summary.id, completed.summary.id)
+        assertEquals("COMPLETED", completed.summary.status)
+        assertEquals("40.00", completed.refundAmount)
         repository.signOut("9")
         assertNull(repository.state.value.customer)
         fixture.assertConsumed()
@@ -281,7 +316,9 @@ class RentalOrdersContractTest {
         .put("id", "41").put("recipientName", "测试用户").put("phone", "13800000000")
         .put("addressText", "测试地址").put("isDefault", true)
 
-    private fun games() = JSONArray().put(JSONObject().put("gameId", "1").put("gameName", "测试卡带"))
+    private fun games() = JSONArray().put(
+        JSONObject().put("gameId", "1").put("gameName", "测试卡带").put("coverUrl", "/media/games/1.jpg"),
+    )
 
     private fun order() = address()
         .put("id", "72").put("customerId", "9").put("status", "PENDING_PAYMENT").put("rentalDays", 7)

@@ -1,10 +1,13 @@
 package com.joylink.android.ui
 
+import android.content.res.ColorStateList
 import android.widget.TextView
 import androidx.annotation.StringRes
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import com.joylink.android.R
 import com.joylink.android.data.RentalApiException
+import com.joylink.android.databinding.ViewOrderFactBinding
 import org.json.JSONException
 import java.io.IOException
 
@@ -37,6 +40,24 @@ internal suspend fun rentalRequest(onError: (Int) -> Unit, action: suspend () ->
 internal fun TextView.showOrderMessage(@StringRes message: Int?) {
     isVisible = message != null
     if (message != null) setText(message)
+}
+
+internal fun TextView.showOrderStatus(status: String) {
+    val (fill, foreground) = when (status) {
+        "PENDING_PAYMENT" -> R.color.accent_soft to R.color.accent
+        "PENDING_SHIPMENT", "SHIPPED", "RENTING", "RETURNING", "COMPLETED" -> R.color.green_soft to R.color.green
+        else -> R.color.soft to R.color.muted
+    }
+    setText(orderStatusLabel(status))
+    backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(context, fill))
+    setTextColor(ContextCompat.getColor(context, foreground))
+}
+
+internal fun ViewOrderFactBinding.showFact(@StringRes label: Int, value: String?) {
+    root.isVisible = value != null
+    if (value == null) return
+    orderFactLabel.setText(label)
+    orderFactValue.text = value
 }
 
 @StringRes

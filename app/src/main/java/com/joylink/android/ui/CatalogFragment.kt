@@ -27,6 +27,7 @@ class CatalogFragment : Fragment() {
         val b = requireNotNull(_binding)
         val adapter = GameAdapter({ (requireActivity() as MainActivity).openGame(it) }) { row -> if(row.favorite)model.remove(row.game.id) else model.add(row.game) }
         b.games.layoutManager = GridLayoutManager(requireContext(), if(resources.configuration.screenWidthDp >= 600) 3 else 2)
+        b.games.setHasFixedSize(true)
         b.games.adapter = adapter
         b.search.setText(model.query.value)
         b.search.doAfterTextChanged { model.setQuery(it?.toString().orEmpty()) }
@@ -45,19 +46,25 @@ class CatalogFragment : Fragment() {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { model.catalog.collect { state ->
                     adapter.submitList(state.cards)
-                    b.resultCount.text = "卡带库  ·  ${state.cards.size} 款卡带"
+                    b.resultCount.text = getString(R.string.catalog_count, state.cards.size)
                     b.empty.isVisible = state.ready && state.cards.isEmpty()
                     b.progress.isVisible = state.refreshing || !state.ready
                     b.refresh.isEnabled = state.ready && !state.refreshing
-                    b.catalogStatus.text = when {
+                    val status = when {
                         !state.ready -> getString(R.string.loading)
-                        state.refreshing -> "正在更新目录，已保存的资料仍可浏览"
-                        state.error != null -> "${state.error} · ${formatTime(state.updatedAt)}"
-                        else -> "资料更新于 ${formatTime(state.updatedAt)} · 支持离线浏览"
+                        state.refreshing -> getString(R.string.catalog_refreshing)
+                        else -> state.error
                     }
+                    b.resultCount.isVisible = state.ready
+                    b.catalogStatus.text = status.orEmpty()
+                    b.catalogStatus.isVisible = status != null
                 } }
                 launch { model.initializationError.collect { message ->
-                    if(message != null) { b.progress.isVisible = false; b.catalogStatus.text = message }
+                    if(message != null) {
+                        b.progress.isVisible = false
+                        b.catalogStatus.isVisible = true
+                        b.catalogStatus.text = message
+                    }
                 } }
             }
         }

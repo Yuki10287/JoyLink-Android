@@ -1,13 +1,12 @@
 <resources>
     <string name="app_name">JoyLink</string><string name="discover">发现</string><string name="wishlist">心愿单</string>
-    <string name="brand">JOYLINK</string><string name="catalog_title">下一张，想玩什么？</string>
-    <string name="catalog_subtitle">挑一张喜欢的，开启下一段冒险。</string>
+    <string name="brand">JOYLINK</string><string name="catalog_title">卡带库</string>
+    <string name="catalog_count">%1$d 款卡带</string><string name="catalog_refreshing">正在更新目录…</string>
     <string name="search_hint">搜索游戏名称</string><string name="refresh_catalog">更新卡带目录</string>
     <string name="all">全部</string><string name="adventure">冒险</string><string name="party">聚会</string><string name="casual">休闲</string>
-    <string name="wishlist_title">我的想玩清单</string><string name="wishlist_subtitle">给下一次快乐，留个位置。</string>
-    <string name="local_wishlist">本机清单 · 不与网页同步</string><string name="recent_first">最近收藏在前</string>
-    <string name="empty_wishlist_title">把想玩的，先收进来</string><string name="empty_wishlist_body">在卡带详情点一下爱心，\n喜欢的游戏就会出现在这里。</string>
-    <string name="discover_games">去发现游戏</string><string name="no_results_title">还没找到这款游戏</string>
+    <string name="wishlist_title">心愿单</string><string name="local_wishlist">仅保存在本机</string>
+    <string name="empty_wishlist_title">心愿单还是空的</string>
+    <string name="discover_games">浏览卡带</string><string name="no_results_title">还没找到这款游戏</string>
     <string name="no_results_body">换个关键词，或查看全部卡带。</string><string name="view_all">查看全部</string>
     <string name="back">返回</string><string name="game_details">卡带详情</string><string name="about_game">关于这款游戏</string>
     <string name="add_wishlist">加入心愿单</string><string name="saved_wishlist">已加入心愿单 · 去看看</string>

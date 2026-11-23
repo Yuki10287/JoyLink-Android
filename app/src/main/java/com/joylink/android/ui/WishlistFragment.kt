@@ -11,6 +11,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.joylink.android.R
 import com.joylink.android.databinding.FragmentWishlistBinding
 import kotlinx.coroutines.launch
 
@@ -26,7 +27,10 @@ class WishlistFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 model.wishlist.collect { entries ->
-                    adapter.submitList(entries); b.count.text = "${entries.size} 款想玩的游戏"; b.empty.isVisible = entries.isEmpty()
+                    adapter.submitList(entries)
+                    b.count.text = getString(R.string.catalog_count, entries.size)
+                    b.count.isVisible = entries.isNotEmpty()
+                    b.empty.isVisible = entries.isEmpty()
                 }
             }
         }

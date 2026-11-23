@@ -4,4 +4,5 @@
     <color name="accent">#B64236</color><color name="on_accent">#FFFAF3</color>
     <color name="accent_soft">#F5E5DE</color><color name="line">#E5E5DA</color>
     <color name="soft">#F0EEE5</color><color name="green">#48684C</color>
+    <color name="green_soft">#E4EEE4</color>
 </resources>

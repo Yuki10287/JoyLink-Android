@@ -21,11 +21,21 @@ class GameAdapter(private val open: (String) -> Unit, private val toggle: (GameC
             cover.setOnClickListener { open(game.id) }; name.setOnClickListener { open(game.id) }
             favorite.setIconResource(if(row.favorite) R.drawable.ic_heart_filled else R.drawable.ic_heart)
             favorite.contentDescription = (if(row.favorite) "取消收藏" else "收藏") + game.name
-            favorite.setOnClickListener { toggle(row) }
+            favorite.setOnClickListener {
+                val currentPosition = holder.bindingAdapterPosition
+                if (currentPosition != RecyclerView.NO_POSITION) toggle(getItem(currentPosition))
+            }
         }
     }
     object Diff : DiffUtil.ItemCallback<GameCard>() {
         override fun areItemsTheSame(old: GameCard, new: GameCard) = old.game.id == new.game.id
-        override fun areContentsTheSame(old: GameCard, new: GameCard) = old == new
+        override fun areContentsTheSame(old: GameCard, new: GameCard): Boolean {
+            val before = old.game
+            val after = new.game
+            return old.favorite == new.favorite && before.name == after.name &&
+                before.coverUrl == after.coverUrl && before.categoryName == after.categoryName &&
+                before.minPlayers == after.minPlayers && before.maxPlayers == after.maxPlayers &&
+                before.dailyRent == after.dailyRent
+        }
     }
 }
