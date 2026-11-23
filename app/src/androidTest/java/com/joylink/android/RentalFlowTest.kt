@@ -1,11 +1,13 @@
 package com.joylink.android
 
 import android.widget.TextView
+import android.view.View
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
+import androidx.test.espresso.action.ViewActions.pressImeActionButton
 import androidx.test.espresso.action.ViewActions.replaceText
 import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.assertion.ViewAssertions.matches
@@ -29,11 +31,15 @@ class RentalFlowTest {
             waitForUi("目录载入") {
                 (it.findViewById<RecyclerView>(R.id.games)?.adapter?.itemCount ?: 0) > 0
             }
-            onView(withId(R.id.search)).perform(replaceText("塞尔达传说 王国之泪"), closeSoftKeyboard())
-            waitForUi("搜索到唯一卡带") {
-                it.findViewById<RecyclerView>(R.id.games)?.adapter?.itemCount == 1
+            onView(withId(R.id.search)).perform(replaceText("塞尔达传说 王国之泪"), pressImeActionButton())
+            waitForUi("搜索结果已显示") {
+                val list = it.findViewById<RecyclerView>(R.id.games)
+                list != null && list.adapter?.itemCount == 1 && !list.isAnimating &&
+                    !list.hasPendingAdapterUpdates() &&
+                    list.findViewById<View>(R.id.cover)?.contentDescription == "查看塞尔达传说 王国之泪详情"
             }
             onView(withContentDescription("查看塞尔达传说 王国之泪详情")).perform(click())
+            waitForUi("详情页已显示") { it.findViewById<View>(R.id.rent)?.isShown == true }
             onView(withId(R.id.rent)).perform(scrollTo(), click())
             waitForUi("目录报价载入") {
                 it.findViewById<TextView>(R.id.rental_action)?.isEnabled == true
