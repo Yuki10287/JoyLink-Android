@@ -4,4 +4,7 @@
 local.properties
 **/build/
 *.iml
-evidence/*.log
+/deliverables/
+/evidence/
+/gradle/gradle-daemon-jvm.properties
+/验收记录.txt

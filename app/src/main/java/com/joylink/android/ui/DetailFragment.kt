@@ -22,6 +22,7 @@ class DetailFragment : Fragment() {
         val b = requireNotNull(_binding)
         val id = requireArguments().getString("gameId") ?: return
         b.back.setOnClickListener { parentFragmentManager.popBackStack() }
+        b.rent.setOnClickListener { (requireActivity() as MainActivity).openRental(id) }
         var lastCover: String? = null
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {

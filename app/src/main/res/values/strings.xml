@@ -21,4 +21,17 @@
     <string name="offline_detail">正在查看收藏时保存的游戏资料</string>
     <string name="no_description">这款游戏暂时没有简介。</string><string name="loading">正在读取卡带资料…</string>
     <string name="no_game">暂时找不到这款游戏</string>
+    <string name="rental_start">试算租赁费用</string>
+    <string name="rental_title">选择租期</string>
+    <string name="rental_confirm_title">确认费用</string>
+    <string name="rental_days_label">租期（天）</string>
+    <string name="rental_invalid_days">请输入大于 0 的整数天数</string>
+    <string name="rental_price_unavailable">暂时无法试算费用，请更新目录后再试。</string>
+    <string name="rental_review">核对费用</string>
+    <string name="rental_edit_days">修改租期</string>
+    <string name="rental_currency">¥%1$s</string>
+    <string name="rental_unit_price">参考日租 %1$s / 天</string>
+    <string name="rental_rent">租金（%1$d 天） %2$s</string>
+    <string name="rental_deposit">押金 %1$s</string>
+    <string name="rental_total">预估合计 %1$s</string>
 </resources>

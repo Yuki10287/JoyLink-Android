@@ -7,12 +7,14 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.snackbar.Snackbar
 import com.joylink.android.R
+import com.joylink.android.data.RentalEstimate
 import com.joylink.android.databinding.ActivityMainBinding
 import kotlinx.coroutines.launch
 
@@ -66,9 +68,22 @@ class MainActivity : AppCompatActivity() {
     }
     fun openGame(id: String) {
         if (supportFragmentManager.findFragmentById(R.id.fragment_container) is DetailFragment) return
+        val detail = DetailFragment().apply { arguments = Bundle().apply { putString("gameId", id) } }
+        push(detail, "detail")
+    }
+    internal fun openRental(gameId: String) {
+        push(RentalFragment.editor(gameId), "rental")
+    }
+    internal fun confirmRental(gameName: String, estimate: RentalEstimate) {
+        push(RentalFragment.confirmation(gameName, estimate), "rental-confirmation")
+    }
+    private fun push(fragment: Fragment, tag: String) {
+        if (supportFragmentManager.isStateSaved ||
+            supportFragmentManager.findFragmentByTag(tag)?.isVisible == true
+        ) return
         supportFragmentManager.beginTransaction().setReorderingAllowed(true)
-            .replace(R.id.fragment_container, DetailFragment().apply { arguments = Bundle().apply { putString("gameId", id) } }, "detail")
-            .addToBackStack("detail").commit()
+            .replace(R.id.fragment_container, fragment, tag)
+            .addToBackStack(tag).commit()
     }
     fun showWishlist() { binding.bottomNav.selectedItemId = R.id.nav_wishlist }
     fun showCatalog() { binding.bottomNav.selectedItemId = R.id.nav_catalog }
