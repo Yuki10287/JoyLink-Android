@@ -40,21 +40,25 @@ class RentalFragment : Fragment(R.layout.fragment_rental) {
 
         fun updateEstimate() {
             val days = binding.rentalDaysInput.text?.toString()?.trim()?.toIntOrNull()
-                ?.takeIf { it > 0 }
+                ?.takeIf { it in RentalEstimate.allowedDays }
             val currentGame = game
             estimate = if (days != null && currentGame != null) {
                 RentalEstimate.calculate(currentGame.dailyRent, currentGame.deposit, days)
             } else {
                 null
             }
-            binding.rentalDaysLayout.error =
-                if (days == null) getString(R.string.rental_invalid_days) else null
+            binding.rentalDaysLayout.error = if (days == null) {
+                val allowedDays = RentalEstimate.allowedDays
+                getString(R.string.rental_invalid_days, allowedDays.first, allowedDays.last)
+            } else {
+                null
+            }
             binding.rentalStatus.isVisible = currentGame != null && days != null && estimate == null
             binding.rentalAction.isEnabled = estimate != null
             renderEstimate(binding, estimate)
         }
 
-        binding.rentalDaysInput.setText("1")
+        binding.rentalDaysInput.setText(RentalEstimate.allowedDays.first.toString())
         binding.rentalDaysInput.doAfterTextChanged { updateEstimate() }
         binding.rentalAction.setOnClickListener { action ->
             val selection = estimate ?: return@setOnClickListener

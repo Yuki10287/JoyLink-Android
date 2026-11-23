@@ -11,10 +11,11 @@ internal class RentalEstimate private constructor(
     val total: BigDecimal = rent.add(deposit)
 
     companion object {
+        val allowedDays = 3..30
         private val pricePattern = Regex("[0-9]+(?:[.][0-9]+)?")
 
         fun calculate(dailyRent: String, deposit: String, days: Int): RentalEstimate? {
-            if (days <= 0) return null
+            if (days !in allowedDays) return null
             val dailyAmount = parsePrice(dailyRent) ?: return null
             val depositAmount = parsePrice(deposit) ?: return null
             return RentalEstimate(days, dailyAmount, depositAmount)

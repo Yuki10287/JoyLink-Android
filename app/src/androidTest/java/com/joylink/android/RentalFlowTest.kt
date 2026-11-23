@@ -38,22 +38,25 @@ class RentalFlowTest {
                 it.findViewById<TextView>(R.id.rental_action)?.isEnabled == true
             }
 
-            onView(withId(R.id.rental_days_input)).perform(replaceText("0"), closeSoftKeyboard())
+            onView(withId(R.id.rental_days_input)).check(matches(withText("3")))
+            onView(withId(R.id.rental_days_input)).perform(replaceText("2"), closeSoftKeyboard())
             onView(withId(R.id.rental_action)).check(matches(not(isEnabled())))
-            onView(withId(R.id.rental_days_input)).perform(replaceText("3"), closeSoftKeyboard())
-            onView(withId(R.id.rental_rent)).check(matches(withSubstring("3 天")))
+            onView(withId(R.id.rental_days_input)).perform(replaceText("31"), closeSoftKeyboard())
+            onView(withId(R.id.rental_action)).check(matches(not(isEnabled())))
+            onView(withId(R.id.rental_days_input)).perform(replaceText("7"), closeSoftKeyboard())
+            onView(withId(R.id.rental_rent)).check(matches(withSubstring("7 天")))
             screenshot("05-rental-estimate")
 
             onView(withId(R.id.rental_action)).perform(scrollTo(), click())
             onView(withId(R.id.rental_title)).check(matches(withText(R.string.rental_confirm_title)))
             scenario.recreate()
             onView(withId(R.id.rental_title)).check(matches(withText(R.string.rental_confirm_title)))
-            onView(withId(R.id.rental_rent)).check(matches(withSubstring("3 天")))
+            onView(withId(R.id.rental_rent)).check(matches(withSubstring("7 天")))
             screenshot("06-rental-confirmation")
 
             onView(withId(R.id.rental_action)).perform(scrollTo(), click())
             onView(withId(R.id.rental_title)).check(matches(withText(R.string.rental_title)))
-            onView(withId(R.id.rental_days_input)).check(matches(withText("3")))
+            onView(withId(R.id.rental_days_input)).check(matches(withText("7")))
         }
     }
 }
