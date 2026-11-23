@@ -1,0 +1,80 @@
+package com.joylink.android.ui
+
+import android.os.Bundle
+import android.content.res.Configuration
+import androidx.activity.viewModels
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.fragment.app.FragmentManager
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.google.android.material.snackbar.Snackbar
+import com.joylink.android.R
+import com.joylink.android.databinding.ActivityMainBinding
+import kotlinx.coroutines.launch
+
+class MainActivity : AppCompatActivity() {
+    private lateinit var binding: ActivityMainBinding
+    val model: JoyLinkViewModel by viewModels { JoyLinkViewModel.Factory }
+    private var rootTab = R.id.nav_catalog
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        binding = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        val light = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK != Configuration.UI_MODE_NIGHT_YES
+        WindowCompat.getInsetsController(window, binding.root).apply {
+            isAppearanceLightStatusBars = light
+            isAppearanceLightNavigationBars = light
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            // The root owns the safe area; child Material views must not apply it again.
+            WindowInsetsCompat.CONSUMED
+        }
+        rootTab = savedInstanceState?.getInt("rootTab", R.id.nav_catalog) ?: R.id.nav_catalog
+        binding.bottomNav.selectedItemId = rootTab
+        binding.bottomNav.setOnItemSelectedListener { item -> showRoot(item.itemId); true }
+        if (savedInstanceState == null) showRoot(rootTab)
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch { model.events.collect { event ->
+                    Snackbar.make(binding.root, event.text, if(event.undo == null) Snackbar.LENGTH_SHORT else Snackbar.LENGTH_LONG)
+                        .setAnchorView(binding.bottomNav).apply {
+                            event.undo?.let { entry -> setAction(R.string.undo) { model.restore(entry) } }
+                        }.show()
+                } }
+                launch { model.wishlist.collect { entries ->
+                    if(entries.isEmpty()) binding.bottomNav.removeBadge(R.id.nav_wishlist)
+                    else binding.bottomNav.getOrCreateBadge(R.id.nav_wishlist).number = entries.size
+                } }
+            }
+        }
+    }
+    private fun showRoot(tab: Int) {
+        val tag = if(tab == R.id.nav_wishlist) "wishlist" else "catalog"
+        supportFragmentManager.popBackStackImmediate(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
+        rootTab = tab
+        if (supportFragmentManager.findFragmentById(R.id.fragment_container)?.tag == tag) return
+        supportFragmentManager.beginTransaction()
+            .replace(R.id.fragment_container, if(tab == R.id.nav_wishlist) WishlistFragment() else CatalogFragment(), tag)
+            .commit()
+    }
+    fun openGame(id: String) {
+        if (supportFragmentManager.findFragmentById(R.id.fragment_container) is DetailFragment) return
+        supportFragmentManager.beginTransaction().setReorderingAllowed(true)
+            .replace(R.id.fragment_container, DetailFragment().apply { arguments = Bundle().apply { putString("gameId", id) } }, "detail")
+            .addToBackStack("detail").commit()
+    }
+    fun showWishlist() { binding.bottomNav.selectedItemId = R.id.nav_wishlist }
+    fun showCatalog() { binding.bottomNav.selectedItemId = R.id.nav_catalog }
+    fun editNote(id: String) {
+        if(supportFragmentManager.findFragmentByTag("note") == null)
+            NoteDialogFragment().apply { arguments = Bundle().apply { putString("gameId", id) } }.show(supportFragmentManager, "note")
+    }
+    override fun onSaveInstanceState(outState: Bundle) { outState.putInt("rootTab", rootTab); super.onSaveInstanceState(outState) }
+}

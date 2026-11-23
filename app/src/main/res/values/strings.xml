@@ -1,0 +1,24 @@
+<resources>
+    <string name="app_name">JoyLink</string><string name="discover">发现</string><string name="wishlist">心愿单</string>
+    <string name="brand">JOYLINK</string><string name="catalog_title">下一张，想玩什么？</string>
+    <string name="catalog_subtitle">挑一张喜欢的，开启下一段冒险。</string>
+    <string name="search_hint">搜索游戏名称</string><string name="refresh_catalog">更新卡带目录</string>
+    <string name="all">全部</string><string name="adventure">冒险</string><string name="party">聚会</string><string name="casual">休闲</string>
+    <string name="wishlist_title">我的想玩清单</string><string name="wishlist_subtitle">给下一次快乐，留个位置。</string>
+    <string name="local_wishlist">本机清单 · 不与网页同步</string><string name="recent_first">最近收藏在前</string>
+    <string name="empty_wishlist_title">把想玩的，先收进来</string><string name="empty_wishlist_body">在卡带详情点一下爱心，\n喜欢的游戏就会出现在这里。</string>
+    <string name="discover_games">去发现游戏</string><string name="no_results_title">还没找到这款游戏</string>
+    <string name="no_results_body">换个关键词，或查看全部卡带。</string><string name="view_all">查看全部</string>
+    <string name="back">返回</string><string name="game_details">卡带详情</string><string name="about_game">关于这款游戏</string>
+    <string name="add_wishlist">加入心愿单</string><string name="saved_wishlist">已加入心愿单 · 去看看</string>
+    <string name="write_reason">写下想玩的理由</string><string name="edit_note">编辑备注</string><string name="my_note">我的备注</string>
+    <string name="note_placeholder">例如：下次聚会和朋友一起玩…</string><string name="note_empty">写下想玩的理由…</string>
+    <string name="save_note">保存备注</string><string name="cancel">取消</string><string name="view_details">查看详情</string>
+    <string name="remove_wishlist">移出清单</string><string name="undo">撤销</string><string name="close">关闭</string>
+    <string name="added">已加入心愿单</string><string name="removed">已移出心愿单</string><string name="restored">已恢复收藏和备注</string>
+    <string name="note_saved">备注已保存</string><string name="note_cleared">备注已清空</string><string name="saved_label">已收藏</string>
+    <string name="reference_price">目录参考价，实际租赁价格与库存以服务端为准</string>
+    <string name="offline_detail">正在查看收藏时保存的游戏资料</string>
+    <string name="no_description">这款游戏暂时没有简介。</string><string name="loading">正在读取卡带资料…</string>
+    <string name="no_game">暂时找不到这款游戏</string>
+</resources>

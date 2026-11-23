@@ -1,0 +1,31 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:paddingStart="20dp" android:paddingEnd="20dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="56dp" android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:layout_width="29dp" android:layout_height="29dp" android:background="@drawable/bg_brand" android:text="J" android:textColor="@color/on_accent" android:textSize="21sp" android:textStyle="bold|italic" android:gravity="center" android:importantForAccessibility="no" />
+        <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="9dp" android:text="@string/brand" android:textColor="@color/ink" android:fontFamily="sans-serif-medium" android:textSize="16sp" android:letterSpacing="0.12" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/refresh" style="@style/Widget.JoyLink.IconButton" android:layout_width="48dp" android:layout_height="48dp" android:contentDescription="@string/refresh_catalog" app:icon="@drawable/ic_refresh" />
+    </LinearLayout>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/catalog_title" android:textAppearance="@style/Text.JoyLink.Title" android:layout_marginTop="4dp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/catalog_subtitle" android:textAppearance="@style/Text.JoyLink.Muted" android:layout_marginTop="7dp" android:layout_marginBottom="14dp" />
+    <com.google.android.material.textfield.TextInputLayout android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Widget.Material3.TextInputLayout.OutlinedBox" android:hint="@string/search_hint" app:startIconDrawable="@drawable/ic_search" app:endIconMode="clear_text" app:boxCornerRadiusTopStart="12dp" app:boxCornerRadiusTopEnd="12dp" app:boxCornerRadiusBottomStart="12dp" app:boxCornerRadiusBottomEnd="12dp">
+        <com.google.android.material.textfield.TextInputEditText android:id="@+id/search" android:layout_width="match_parent" android:layout_height="48dp" android:inputType="text" android:imeOptions="actionSearch" android:maxLines="1" android:maxLength="80" android:textSize="14sp" />
+    </com.google.android.material.textfield.TextInputLayout>
+    <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none" android:layout_marginTop="8dp">
+        <com.google.android.material.chip.ChipGroup android:id="@+id/categories" android:layout_width="wrap_content" android:layout_height="wrap_content" app:singleSelection="true" app:selectionRequired="true" app:singleLine="true" app:checkedChip="@id/category_all">
+            <com.google.android.material.chip.Chip android:id="@+id/category_all" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/all" android:checkable="true" app:checkedIconVisible="false" />
+            <com.google.android.material.chip.Chip android:id="@+id/category_adventure" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/adventure" android:checkable="true" app:checkedIconVisible="false" />
+            <com.google.android.material.chip.Chip android:id="@+id/category_party" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/party" android:checkable="true" app:checkedIconVisible="false" />
+            <com.google.android.material.chip.Chip android:id="@+id/category_casual" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/casual" android:checkable="true" app:checkedIconVisible="false" />
+        </com.google.android.material.chip.ChipGroup>
+    </HorizontalScrollView>
+    <TextView android:id="@+id/result_count" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/Text.JoyLink.Body" android:fontFamily="sans-serif-medium" android:layout_marginTop="8dp" />
+    <TextView android:id="@+id/catalog_status" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/Text.JoyLink.Muted" android:layout_marginTop="3dp" android:layout_marginBottom="10dp" android:accessibilityLiveRegion="polite" />
+    <com.google.android.material.progressindicator.LinearProgressIndicator android:id="@+id/progress" android:layout_width="match_parent" android:layout_height="2dp" android:indeterminate="true" android:visibility="gone" />
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <androidx.recyclerview.widget.RecyclerView android:id="@+id/games" android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false" android:paddingBottom="16dp" />
+        <LinearLayout android:id="@+id/empty" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:visibility="gone" android:padding="16dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/no_results_title" android:textAppearance="@style/Text.JoyLink.Body" android:textSize="18sp" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/no_results_body" android:textAppearance="@style/Text.JoyLink.Muted" android:layout_marginTop="8dp" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/reset_search" style="@style/Widget.JoyLink.PrimaryButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/view_all" android:layout_marginTop="18dp" />
+        </LinearLayout>
+    </FrameLayout>
+</LinearLayout>

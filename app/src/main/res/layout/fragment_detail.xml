@@ -1,0 +1,31 @@
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingStart="22dp" android:paddingEnd="22dp" android:paddingBottom="22dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="56dp" android:orientation="horizontal" android:gravity="center_vertical">
+            <com.google.android.material.button.MaterialButton android:id="@+id/back" style="@style/Widget.JoyLink.IconButton" android:layout_width="48dp" android:layout_height="48dp" android:contentDescription="@string/back" app:icon="@drawable/ic_back" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/game_details" android:textAppearance="@style/Text.JoyLink.Body" />
+        </LinearLayout>
+        <TextView android:id="@+id/missing" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/loading" android:padding="24dp" android:gravity="center" android:textAppearance="@style/Text.JoyLink.Body" />
+        <LinearLayout android:id="@+id/details" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+            <com.google.android.material.imageview.ShapeableImageView android:id="@+id/cover" android:layout_width="match_parent" android:layout_height="235dp" android:scaleType="centerCrop" app:shapeAppearanceOverlay="@style/Shape.JoyLink.Cover" android:importantForAccessibility="no" />
+            <TextView android:id="@+id/name" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:textAppearance="@style/Text.JoyLink.Title" android:textSize="24sp" />
+            <TextView android:id="@+id/tags" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="11dp" android:textAppearance="@style/Text.JoyLink.Muted" android:lineSpacingExtra="4dp" />
+            <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/line" android:layout_marginTop="18dp" android:layout_marginBottom="14dp" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+                <TextView android:id="@+id/price" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textColor="@color/accent" android:textSize="25sp" android:fontFamily="sans-serif-medium" />
+                <TextView android:id="@+id/stock" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/green" android:textSize="12sp" />
+            </LinearLayout>
+            <TextView android:id="@+id/deposit" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/Text.JoyLink.Muted" />
+            <TextView android:id="@+id/data_time" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textAppearance="@style/Text.JoyLink.Muted" android:textSize="11sp" />
+            <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/line" android:layout_marginTop="14dp" android:layout_marginBottom="20dp" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/about_game" android:textAppearance="@style/Text.JoyLink.Body" android:fontFamily="sans-serif-medium" />
+            <TextView android:id="@+id/description" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="9dp" android:textAppearance="@style/Text.JoyLink.Body" android:textColor="@color/muted" android:lineSpacingExtra="6dp" />
+            <TextView android:id="@+id/local_only" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/offline_detail" android:textAppearance="@style/Text.JoyLink.Muted" android:layout_marginTop="10dp" android:visibility="gone" />
+            <LinearLayout android:id="@+id/note_panel" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="@drawable/bg_note" android:layout_marginTop="18dp" android:visibility="gone">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/my_note" android:textAppearance="@style/Text.JoyLink.Muted" />
+                <TextView android:id="@+id/note" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textAppearance="@style/Text.JoyLink.Body" />
+            </LinearLayout>
+            <com.google.android.material.button.MaterialButton android:id="@+id/favorite" style="@style/Widget.JoyLink.PrimaryButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:text="@string/add_wishlist" app:icon="@drawable/ic_heart" app:iconGravity="textStart" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/edit_note" style="@style/Widget.Material3.Button.TextButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/write_reason" app:icon="@drawable/ic_edit" app:iconGravity="textStart" android:visibility="gone" />
+        </LinearLayout>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>
