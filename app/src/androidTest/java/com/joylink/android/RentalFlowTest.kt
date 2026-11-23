@@ -10,6 +10,7 @@ import androidx.test.espresso.action.ViewActions.replaceText
 import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.isEnabled
+import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withSubstring
@@ -57,6 +58,15 @@ class RentalFlowTest {
             onView(withId(R.id.rental_action)).perform(scrollTo(), click())
             onView(withId(R.id.rental_title)).check(matches(withText(R.string.rental_title)))
             onView(withId(R.id.rental_days_input)).check(matches(withText("7")))
+
+            onView(withId(R.id.rental_action)).perform(scrollTo(), click())
+            onView(withId(R.id.rental_checkout)).perform(scrollTo(), click())
+            onView(withId(R.id.checkout_terms)).check(matches(withSubstring("7 天")))
+            onView(withId(R.id.checkout_action)).perform(scrollTo(), click())
+            onView(withId(R.id.login_username)).check(matches(isDisplayed()))
+            onView(withId(R.id.login_password)).check(matches(isDisplayed()))
+            onView(withId(R.id.nav_orders)).perform(click())
+            onView(withId(R.id.orders_login)).check(matches(isDisplayed()))
         }
     }
 }

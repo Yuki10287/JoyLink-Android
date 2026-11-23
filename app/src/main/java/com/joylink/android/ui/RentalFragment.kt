@@ -64,7 +64,7 @@ class RentalFragment : Fragment(R.layout.fragment_rental) {
             val selection = estimate ?: return@setOnClickListener
             val name = game?.name ?: return@setOnClickListener
             action.isEnabled = false
-            (requireActivity() as MainActivity).confirmRental(name, selection)
+            (requireActivity() as MainActivity).confirmRental(gameId, name, selection)
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
@@ -92,6 +92,13 @@ class RentalFragment : Fragment(R.layout.fragment_rental) {
         binding.rentalAction.setText(R.string.rental_edit_days)
         binding.rentalAction.isEnabled = true
         binding.rentalAction.setOnClickListener { parentFragmentManager.popBackStack() }
+        val gameId = args.getString(GAME_ID)
+        if (gameId != null && estimate != null) {
+            binding.rentalCheckout.isVisible = true
+            binding.rentalCheckout.setOnClickListener {
+                (requireActivity() as MainActivity).openCheckout(gameId, gameName, estimate)
+            }
+        }
         renderEstimate(binding, estimate)
     }
 
@@ -120,8 +127,9 @@ class RentalFragment : Fragment(R.layout.fragment_rental) {
             arguments = bundleOf(GAME_ID to gameId)
         }
 
-        internal fun confirmation(gameName: String, estimate: RentalEstimate) = RentalFragment().apply {
+        internal fun confirmation(gameId: String, gameName: String, estimate: RentalEstimate) = RentalFragment().apply {
             arguments = bundleOf(
+                GAME_ID to gameId,
                 GAME_NAME to gameName,
                 DAYS to estimate.days,
                 DAILY_RENT to estimate.dailyRent.toPlainString(),

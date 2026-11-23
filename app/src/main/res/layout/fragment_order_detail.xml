@@ -1,0 +1,90 @@
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="22dp"
+        android:paddingBottom="22dp">
+
+        <include android:id="@+id/header" layout="@layout/view_order_header" />
+
+        <TextView
+            android:id="@+id/order_detail_message"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:accessibilityLiveRegion="polite"
+            android:textAppearance="@style/Text.JoyLink.Body" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/order_detail_retry"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/orders_retry"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/order_detail_content"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/order_detail_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textAppearance="@style/Text.JoyLink.Title" />
+
+            <TextView
+                android:id="@+id/order_detail_number"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textAppearance="@style/Text.JoyLink.Muted" />
+
+            <TextView
+                android:id="@+id/order_detail_games"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:textAppearance="@style/Text.JoyLink.Body"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/order_detail_amounts"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_note"
+                android:textAppearance="@style/Text.JoyLink.Body" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="@string/order_delivery_title"
+                android:textAppearance="@style/Text.JoyLink.Body"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/order_detail_delivery"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textAppearance="@style/Text.JoyLink.Body" />
+
+            <TextView
+                android:id="@+id/order_detail_dates"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:textAppearance="@style/Text.JoyLink.Muted" />
+        </LinearLayout>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

@@ -12,6 +12,7 @@ import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.joylink.android.JoyLinkApp
 import com.google.android.material.snackbar.Snackbar
 import com.joylink.android.R
 import com.joylink.android.data.RentalEstimate
@@ -21,6 +22,7 @@ import kotlinx.coroutines.launch
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     val model: JoyLinkViewModel by viewModels { JoyLinkViewModel.Factory }
+    internal val rentalOrders get() = (application as JoyLinkApp).rentalOrders
     private var rootTab = R.id.nav_catalog
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -58,12 +60,21 @@ class MainActivity : AppCompatActivity() {
         }
     }
     private fun showRoot(tab: Int) {
-        val tag = if(tab == R.id.nav_wishlist) "wishlist" else "catalog"
+        val tag = when (tab) {
+            R.id.nav_wishlist -> "wishlist"
+            R.id.nav_orders -> "orders"
+            else -> "catalog"
+        }
         supportFragmentManager.popBackStackImmediate(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
         rootTab = tab
         if (supportFragmentManager.findFragmentById(R.id.fragment_container)?.tag == tag) return
-        supportFragmentManager.beginTransaction()
-            .replace(R.id.fragment_container, if(tab == R.id.nav_wishlist) WishlistFragment() else CatalogFragment(), tag)
+        val fragment = when (tab) {
+            R.id.nav_wishlist -> WishlistFragment()
+            R.id.nav_orders -> OrdersFragment()
+            else -> CatalogFragment()
+        }
+        supportFragmentManager.beginTransaction().setReorderingAllowed(true)
+            .replace(R.id.fragment_container, fragment, tag)
             .commit()
     }
     fun openGame(id: String) {
@@ -74,8 +85,31 @@ class MainActivity : AppCompatActivity() {
     internal fun openRental(gameId: String) {
         push(RentalFragment.editor(gameId), "rental")
     }
-    internal fun confirmRental(gameName: String, estimate: RentalEstimate) {
-        push(RentalFragment.confirmation(gameName, estimate), "rental-confirmation")
+    internal fun confirmRental(gameId: String, gameName: String, estimate: RentalEstimate) {
+        push(RentalFragment.confirmation(gameId, gameName, estimate), "rental-confirmation")
+    }
+    internal fun openCheckout(gameId: String, gameName: String, estimate: RentalEstimate) {
+        push(CheckoutFragment.start(gameId, gameName, estimate), "checkout")
+    }
+    internal fun openPendingCheckout() {
+        push(CheckoutFragment(), "checkout")
+    }
+    internal fun openLogin() {
+        push(LoginFragment(), "login")
+    }
+    internal fun openShippingAddress() {
+        push(ShippingAddressFragment(), "shipping-address")
+    }
+    internal fun openOrder(orderId: String) {
+        push(OrderDetailFragment.show(orderId), "order-detail")
+    }
+    internal fun showOrders() {
+        if (rootTab == R.id.nav_orders) showRoot(rootTab)
+        else binding.bottomNav.selectedItemId = R.id.nav_orders
+    }
+    internal fun showCompletedOrder(orderId: String) {
+        showOrders()
+        openOrder(orderId)
     }
     private fun push(fragment: Fragment, tag: String) {
         if (supportFragmentManager.isStateSaved ||

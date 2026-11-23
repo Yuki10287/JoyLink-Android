@@ -1,14 +1,17 @@
 # JoyLink Android · 实验三
 
-JoyLink 使用原生安卓界面，沿用暖白底、红色点缀和双列卡带页面。0.2.0 版包含卡带列表、详情、本机 Room 心愿单和租赁费用试算。
+JoyLink 使用原生安卓界面，沿用暖白底、红色点缀和双列卡带页面。0.3.0 版提供卡带浏览、本机心愿单、租赁试算、顾客登录、下单和订单查询。
 
-## 0.2.0 租赁费用预览
+## 租赁流程
 
-打开卡带详情，点「试算租赁费用」，输入 3–30 天的租期后点「核对费用」，默认选 3 天。页面根据目录日租分别显示租金和押金，再给出预估合计。可返回修改租期。此流程使用已保存的目录资料，正式租赁的价格及库存以服务端为准。
+1. 从卡带详情进入「试算租赁费用」，选择 3–30 天的租期，默认 3 天。点「核对费用」查看预估租金、押金和合计。
+2. 点「继续下单」，使用网页版 JoyLink 的顾客账号登录。选择已有收货地址，或添加收件人、手机号和详细地址。
+3. 点「提交订单」后，服务端按当前价格计算订单金额并预占库存。订单详情显示实际金额、状态和支付截止时间。
+4. 在底部「订单」查阅本人订单及详情。提交遇到断线时，可从「核对上一笔提交」使用原确认编号恢复。
 
 ## 直接体验
 
-安装 `JoyLink-0.2.0-debug.apk`，打开桌面上的 **JoyLink**。最低支持 Android 8.0（API 26）。这是课程开发用调试安装包，也可用 `:app:assembleDebug` 构建。
+安装 `JoyLink-0.3.0-debug.apk`，打开桌面上的 **JoyLink**。最低支持 Android 8.0（API 26）。这是课程开发用调试安装包，也可用 `:app:assembleDebug` 构建。
 
 1. 在“发现”中浏览、搜索游戏或选择分类。
 2. 点击封面查看详情，点击“加入心愿单”。列表的心形按钮也可以收藏或移除。
@@ -24,7 +27,8 @@ JoyLink 使用原生安卓界面，沿用暖白底、红色点缀和双列卡带
 - Room 负责目录缓存与心愿单增、查、改、删；收藏以“范围 + 卡带编号”唯一，重复收藏不覆盖原备注。
 - 心愿单保留收藏时的游戏资料；目录刷新或卡带从目录消失时，原收藏与备注仍保留。
 - 内置 10 张常用封面，其余封面联网加载并由图片库缓存。未加载过的封面在离线时显示占位图；文字资料仍可用。
-- 当前是**本机清单，不与网页账号同步**。登录、租赁订单、支付和跨设备同步属于后续阶段。卸载或清除应用数据会删除本机清单。
+- 心愿单保存在本机，卸载或清除应用数据会删除本机清单。账号和订单使用 JoyLink 网页版的服务端。
+- 登录 Cookie 在应用进程中有效。待核对订单的确认编号与已提交的参数会保存在设备上，同一个顾客账号再次登录可以继续核对。
 - 价格和库存仅作目录参考，实际租赁结果应由服务端确认。
 
 ## 打开工程
@@ -52,6 +56,8 @@ JoyLink 使用原生安卓界面，沿用暖白底、红色点缀和双列卡带
 | `ui/CatalogFragment.kt`、`GameAdapter.kt` | 双列列表、搜索、分类和收藏状态 |
 | `ui/DetailFragment.kt` | 游戏详情与收藏入口 |
 | `ui/RentalFragment.kt`、`data/RentalEstimate.kt` | 租期选择、费用试算和确认页 |
+| `ui/CheckoutFragment.kt`、`ui/OrdersFragment.kt`、`ui/OrderDetailFragment.kt` | 收货地址选择、订单提交、列表和详情 |
+| `data/RentalApi.kt`、`data/RentalOrdersRepository.kt` | JoyLink 会话与 CSRF、结算确认和订单查询 |
 | `ui/WishlistFragment.kt`、`WishlistAdapter.kt` | 心愿单列表、详情、移除和备注入口 |
 | `ui/NoteDialogFragment.kt` | 备注编辑面板 |
 | `ui/JoyLinkViewModel.kt` | 界面状态、搜索条件、异步操作与撤销 |
@@ -81,6 +87,8 @@ $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 
 `DatabaseContractTest` 包含 7 项数据库验证，使用独立临时数据库。`AppFlowTest` 操作测试设备上的应用心愿单，会重建编号 1 的塞尔达收藏作为测试数据，应在专用测试模拟器中运行。
 
+`RentalFlowTest` 覆盖从费用试算到顾客登录入口。`RentalOrdersContractTest` 使用模拟 HTTP 响应，覆盖 Cookie 和 CSRF、收货地址、下单与查询、订单提交断线恢复以及库存不足。
+
 断网冷启动验证必须接在 `AppFlowTest` 成功之后，在模拟器设置中关闭 Wi-Fi 和移动数据，再强制停止应用并运行：
 
 ```powershell
@@ -92,7 +100,7 @@ $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 
 ## 数据来源与 AI 使用
 
-公开目录接口：`https://joylink.trueisdui.online/api/games?page=1&pageSize=50`。初始目录采集于 2026-11-09，快照文件中记录了采集时间。封面来自同站点的公开媒体路径，保留原始内容，用于现有 JoyLink 项目的课程原型。应用只读取公开目录，没有调用生产环境的收藏、订单或支付写入接口。
+公开目录接口为 `https://joylink.trueisdui.online/api/games?page=1&pageSize=50`。初始目录采集于 2026-11-09，快照文件中记录了采集时间。封面来自同站点的公开媒体路径，保留原始内容，用于现有 JoyLink 项目的课程原型。顾客登录和租赁订单沿用该站点的接口。
 
 本阶段使用 Codex 辅助界面实现、Room 数据建模、接口适配、自动化验证和问题修正。实验报告可据此如实说明 AI 使用范围，配合自行理解与演示数据流。
 

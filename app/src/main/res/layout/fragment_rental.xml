@@ -122,11 +122,20 @@
             android:textAppearance="@style/Text.JoyLink.Muted" />
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/rental_action"
+            android:id="@+id/rental_checkout"
             style="@style/Widget.JoyLink.PrimaryButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
+            android:text="@string/rental_continue_checkout"
+            android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/rental_action"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
             android:enabled="false"
             android:text="@string/rental_review" />
     </LinearLayout>
