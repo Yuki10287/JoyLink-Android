@@ -69,9 +69,22 @@ internal class RentalApi(
         return OrdersPage(rows, rows.isNotEmpty() && page.toLong() * ORDERS_PAGE_SIZE < data.getLong("total"))
     }
 
-    fun order(id: String): OrderDetails {
+    fun order(id: String): OrderDetails =
+        orderDetails(request("GET", orderPath(id)).getJSONObject("data"))
+
+    fun updateOrder(id: String, action: OrderAction, tracking: String?): OrderDetails {
+        val body = if (action == OrderAction.RETURN) {
+            JSONObject().put("tracking", requireNotNull(tracking?.let(::normalizeReturnTracking)))
+        } else {
+            require(tracking == null)
+            null
+        }
+        return orderDetails(write("POST", "${orderPath(id)}/${action.endpoint}", body).getJSONObject("data"))
+    }
+
+    private fun orderPath(id: String): String {
         require(id.isNotEmpty() && id.all { it in '0'..'9' })
-        return orderDetails(request("GET", "/orders/$id").getJSONObject("data"))
+        return "/orders/$id"
     }
 
     private fun refreshCsrf() {
@@ -164,6 +177,9 @@ internal class RentalApi(
         paymentDueAt = json.getString("paymentDueAt"),
         shippingTracking = json.nullableString("shippingTracking"),
         returnDueAt = json.nullableString("returnDueAt"),
+        returnTracking = json.nullableString("returnTracking"),
+        cancelReason = json.nullableString("cancelReason"),
+        refundAmount = json.nullableString("refundAmount"),
     )
 
     private fun JSONObject.nullableString(key: String) = if (isNull(key)) null else getString(key)

@@ -2,46 +2,67 @@ package com.joylink.android.ui
 
 import android.os.Bundle
 import android.view.View
+import androidx.appcompat.app.AlertDialog
 import androidx.core.os.bundleOf
 import androidx.core.view.doOnPreDraw
 import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.joylink.android.R
+import com.joylink.android.data.OrderAction
 import com.joylink.android.data.OrderDetails
+import com.joylink.android.data.normalizeReturnTracking
+import com.joylink.android.databinding.DialogOrderReturnBinding
 import com.joylink.android.databinding.FragmentOrderDetailBinding
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class OrderDetailFragment : Fragment(R.layout.fragment_order_detail) {
+    private var actionDialog: AlertDialog? = null
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         val binding = FragmentOrderDetailBinding.bind(view)
         val activity = requireActivity() as MainActivity
         val orders = activity.rentalOrders
+        val scope = viewLifecycleOwner.lifecycleScope
         val orderId = requireNotNull(requireArguments().getString(ORDER_ID))
+        var displayedOrder: OrderDetails? = null
+        var request: Job? = null
         binding.header.orderScreenTitle.setText(R.string.order_details_title)
         binding.header.orderBack.setOnClickListener { parentFragmentManager.popBackStack() }
 
-        suspend fun load(customerId: String) {
+        suspend fun load(customerId: String, actionError: Int? = null) {
+            displayedOrder = null
             binding.orderDetailContent.isVisible = false
             binding.orderDetailMessage.showOrderMessage(R.string.orders_loading)
             binding.orderDetailRetry.isVisible = false
             rentalRequest({ error ->
-                binding.orderDetailMessage.showOrderMessage(error)
-                binding.orderDetailRetry.setText(R.string.orders_retry)
-                binding.orderDetailRetry.isVisible = true
+                if (orders.state.value.customer?.id == customerId) {
+                    val message = if (actionError == null) error else R.string.order_action_refresh_failed
+                    binding.orderDetailMessage.showOrderMessage(message)
+                    binding.orderDetailRetry.setText(R.string.orders_refresh)
+                    binding.orderDetailRetry.isVisible = true
+                }
             }) {
                 val order = orders.order(customerId, orderId)
                 if (orders.state.value.customer?.id != customerId) return@rentalRequest
-                showOrder(binding, order)
+                displayedOrder = order
+                val message = when (actionError) {
+                    R.string.order_network_error, R.string.order_response_error, R.string.order_service_error ->
+                        R.string.order_action_refreshed
+                    else -> actionError
+                }
+                showOrder(binding, order, message)
                 if (orders.state.value.attempt?.orderId == orderId) {
                     binding.orderDetailContent.doOnPreDraw {
-                        viewLifecycleOwner.lifecycleScope.launch {
+                        scope.launch {
                             rentalRequest(binding.orderDetailMessage::showOrderMessage) {
                                 orders.acknowledgeOrder(customerId, orderId)
                             }
@@ -51,28 +72,63 @@ class OrderDetailFragment : Fragment(R.layout.fragment_order_detail) {
             }
         }
 
+        fun confirm(action: OrderAction) {
+            val order = displayedOrder ?: return
+            if (!action.isAvailable(order.summary.status) || request?.isActive == true) return
+            confirmAction(action, order) { tracking ->
+                val customerId = order.customerId
+                if (displayedOrder !== order || orders.state.value.customer?.id != customerId) return@confirmAction
+                binding.orderDetailPrimary.isEnabled = false
+                binding.orderDetailCancel.isEnabled = false
+                binding.orderDetailMessage.showOrderMessage(R.string.order_action_working)
+                request = scope.launch {
+                    var actionError: Int? = null
+                    rentalRequest({ actionError = it }) {
+                        val updated = orders.updateOrder(customerId, orderId, action, tracking)
+                        if (orders.state.value.customer?.id != customerId) return@rentalRequest
+                        displayedOrder = updated
+                        showOrder(binding, updated)
+                    }
+                    val failure = actionError
+                    if (failure != null && orders.state.value.customer?.id == customerId) load(customerId, failure)
+                }
+            }
+        }
+
+        binding.orderDetailPrimary.setOnClickListener {
+            displayedOrder?.let { primaryAction(it.summary.status) }?.let(::confirm)
+        }
+        binding.orderDetailCancel.setOnClickListener { confirm(OrderAction.CANCEL) }
         binding.orderDetailRetry.setOnClickListener {
             val customer = orders.state.value.customer
             if (customer == null) activity.openLogin()
-            else viewLifecycleOwner.lifecycleScope.launch { load(customer.id) }
+            else if (request?.isActive != true) request = scope.launch { load(customer.id) }
         }
-        viewLifecycleOwner.lifecycleScope.launch {
+        scope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                orders.state.map { it.customer?.id }.distinctUntilChanged().collectLatest { id ->
+                orders.state.map { it.customer?.id }.distinctUntilChanged().collect { id ->
+                    request?.cancel()
+                    actionDialog?.dismiss()
                     if (id == null) {
+                        displayedOrder = null
                         binding.orderDetailContent.isVisible = false
                         binding.orderDetailMessage.showOrderMessage(R.string.account_required)
                         binding.orderDetailRetry.setText(R.string.account_login)
                         binding.orderDetailRetry.isVisible = true
                     } else {
-                        load(id)
+                        request = scope.launch { load(id) }
                     }
                 }
             }
         }
     }
 
-    private fun showOrder(binding: FragmentOrderDetailBinding, order: OrderDetails) {
+    override fun onDestroyView() {
+        actionDialog?.dismiss()
+        super.onDestroyView()
+    }
+
+    private fun showOrder(binding: FragmentOrderDetailBinding, order: OrderDetails, message: Int? = null) {
         val summary = order.summary
         binding.orderDetailStatus.setText(orderStatusLabel(summary.status))
         binding.orderDetailNumber.text = getString(R.string.order_number, summary.id)
@@ -90,9 +146,69 @@ class OrderDetailFragment : Fragment(R.layout.fragment_order_detail) {
             }
             order.shippingTracking?.let { add(getString(R.string.order_shipment, it)) }
             order.returnDueAt?.let { add(getString(R.string.order_return_due, orderTime(it))) }
+            order.returnTracking?.let { add(getString(R.string.order_return_shipment, it)) }
+            order.refundAmount?.let { add(getString(R.string.order_refund_amount, it)) }
         }.joinToString("\n")
-        binding.orderDetailMessage.showOrderMessage(null)
+        val primary = primaryAction(summary.status)
+        binding.orderDetailPrimary.isVisible = primary != null
+        binding.orderDetailPrimary.isEnabled = true
+        if (primary != null) binding.orderDetailPrimary.setText(actionLabel(primary))
+        binding.orderDetailCancel.isVisible = OrderAction.CANCEL.isAvailable(summary.status)
+        binding.orderDetailCancel.isEnabled = true
+        binding.orderDetailMessage.showOrderMessage(
+            message ?: R.string.order_payment_expired.takeIf { order.cancelReason == "PAYMENT_TIMEOUT" },
+        )
         binding.orderDetailContent.isVisible = true
+    }
+
+    private fun primaryAction(status: String) = OrderAction.entries.firstOrNull {
+        it != OrderAction.CANCEL && it.isAvailable(status)
+    }
+
+    private fun confirmAction(action: OrderAction, order: OrderDetails, submit: (String?) -> Unit) {
+        if (actionDialog?.isShowing == true) return
+        val message = when (action) {
+            OrderAction.PAY -> getString(R.string.order_confirm_payment, order.summary.total)
+            OrderAction.CANCEL -> getString(
+                if (order.summary.status == "PENDING_SHIPMENT") R.string.order_confirm_cancel_paid
+                else R.string.order_confirm_cancel,
+            )
+            OrderAction.RECEIVE -> getString(R.string.order_confirm_receipt)
+            OrderAction.RETURN -> getString(R.string.order_confirm_return)
+        }
+        val builder = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(actionLabel(action))
+            .setMessage(message)
+            .setNegativeButton(R.string.order_action_back, null)
+        val input = if (action == OrderAction.RETURN) DialogOrderReturnBinding.inflate(layoutInflater) else null
+        if (input == null) {
+            builder.setPositiveButton(actionLabel(action)) { _, _ -> submit(null) }
+        } else {
+            builder.setView(input.root).setPositiveButton(actionLabel(action), null)
+        }
+        val dialog = builder.create()
+        actionDialog = dialog
+        dialog.setOnDismissListener { actionDialog = null }
+        dialog.show()
+        if (input != null) {
+            input.returnTrackingInput.doAfterTextChanged { input.returnTrackingLayout.error = null }
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val tracking = normalizeReturnTracking(input.returnTrackingInput.text.toString())
+                if (tracking == null) {
+                    input.returnTrackingLayout.error = getString(R.string.order_return_tracking_invalid)
+                } else {
+                    dialog.dismiss()
+                    submit(tracking)
+                }
+            }
+        }
+    }
+
+    private fun actionLabel(action: OrderAction) = when (action) {
+        OrderAction.PAY -> R.string.order_action_pay
+        OrderAction.CANCEL -> R.string.order_action_cancel
+        OrderAction.RECEIVE -> R.string.order_action_receive
+        OrderAction.RETURN -> R.string.order_action_return
     }
 
     internal companion object {

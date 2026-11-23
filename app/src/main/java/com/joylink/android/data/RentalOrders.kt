@@ -46,6 +46,20 @@ internal data class OrderDetails(
     val paymentDueAt: String,
     val shippingTracking: String?,
     val returnDueAt: String?,
+    val returnTracking: String?,
+    val cancelReason: String?,
+    val refundAmount: String?,
 )
+
+internal enum class OrderAction(val endpoint: String, private vararg val allowedStatuses: String) {
+    PAY("payment", "PENDING_PAYMENT"),
+    CANCEL("cancellation", "PENDING_PAYMENT", "PENDING_SHIPMENT"),
+    RECEIVE("receipt", "SHIPPED"),
+    RETURN("return", "RENTING");
+
+    fun isAvailable(status: String): Boolean = status in allowedStatuses
+}
+
+internal fun normalizeReturnTracking(input: String): String? = input.trim().takeIf { it.length in 1..255 }
 
 internal data class OrdersPage(val orders: List<OrderSummary>, val hasMore: Boolean)

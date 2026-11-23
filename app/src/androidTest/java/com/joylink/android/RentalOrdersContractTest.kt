@@ -5,9 +5,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.joylink.android.data.AddressDraft
 import com.joylink.android.data.CheckoutRequest
+import com.joylink.android.data.OrderAction
 import com.joylink.android.data.RentalApi
 import com.joylink.android.data.RentalApiException
 import com.joylink.android.data.RentalOrdersRepository
+import com.joylink.android.data.normalizeReturnTracking
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
@@ -160,6 +162,100 @@ class RentalOrdersContractTest {
         assertEquals("INSUFFICIENT_STOCK", (failure as RentalApiException).code)
         assertNull(repository.state.value.attempt)
         fixture.assertConsumed()
+    }
+
+    @Test
+    fun paysAndCancelsAnOrderUsingTheCustomerSession() = runBlocking {
+        val fixture = RentalHttpFixture()
+        val repository = repository(fixture)
+        fixture.expectLogin()
+        fixture.expect("POST", "/api/orders/72/payment") { request ->
+            assertOrderWrite(request)
+            assertEquals(0, request.body.length())
+            succeed(order().put("status", "PENDING_SHIPMENT"))
+        }
+        fixture.expect("POST", "/api/orders/72/cancellation") { request ->
+            assertOrderWrite(request)
+            assertEquals(0, request.body.length())
+            succeed(order().put("status", "CANCELLED").put("cancelReason", "CUSTOMER").put("refundAmount", "61.00"))
+        }
+
+        repository.signIn("test_customer", "fixture-password")
+        assertEquals(listOf(OrderAction.PAY, OrderAction.CANCEL), actionsFor("PENDING_PAYMENT"))
+        val paid = repository.updateOrder("9", "72", OrderAction.PAY)
+        assertEquals("PENDING_SHIPMENT", paid.summary.status)
+        assertEquals(listOf(OrderAction.CANCEL), actionsFor(paid.summary.status))
+        val cancelled = repository.updateOrder("9", "72", OrderAction.CANCEL)
+        assertEquals("CANCELLED", cancelled.summary.status)
+        assertEquals("CUSTOMER", cancelled.cancelReason)
+        assertEquals("61.00", cancelled.refundAmount)
+        assertTrue(actionsFor(cancelled.summary.status).isEmpty())
+        fixture.assertConsumed()
+    }
+
+    @Test
+    fun confirmsReceiptAndReturnsTheWholeOrderWithATrackingNumber() = runBlocking {
+        val fixture = RentalHttpFixture()
+        val repository = repository(fixture)
+        fixture.expectLogin()
+        fixture.expect("POST", "/api/orders/72/receipt") { request ->
+            assertOrderWrite(request)
+            assertEquals(0, request.body.length())
+            succeed(order().put("status", "RENTING").put("returnDueAt", "2026-11-30T20:00:00"))
+        }
+        fixture.expect("POST", "/api/orders/72/return") { request ->
+            assertOrderWrite(request)
+            assertEquals(1, request.body.length())
+            assertEquals("SF1234567890", request.body.getString("tracking"))
+            succeed(order().put("status", "RETURNING").put("returnTracking", "SF1234567890"))
+        }
+
+        repository.signIn("test_customer", "fixture-password")
+        assertEquals(listOf(OrderAction.RECEIVE), actionsFor("SHIPPED"))
+        val received = repository.updateOrder("9", "72", OrderAction.RECEIVE)
+        assertEquals("RENTING", received.summary.status)
+        assertEquals("2026-11-30T20:00:00", received.returnDueAt)
+        assertEquals(listOf(OrderAction.RETURN), actionsFor(received.summary.status))
+        assertNull(normalizeReturnTracking(" \n "))
+        assertNull(normalizeReturnTracking("A".repeat(256)))
+        assertEquals(255, normalizeReturnTracking("A".repeat(255))?.length)
+        val returned = repository.updateOrder("9", "72", OrderAction.RETURN, "  SF1234567890  ")
+        assertEquals("RETURNING", returned.summary.status)
+        assertEquals("SF1234567890", returned.returnTracking)
+        assertTrue(actionsFor(returned.summary.status).isEmpty())
+        assertTrue(actionsFor("COMPLETED").isEmpty())
+        fixture.assertConsumed()
+    }
+
+    @Test
+    fun exposesTheTimeoutAndReadsTheCancelledOrder() = runBlocking {
+        val fixture = RentalHttpFixture()
+        val repository = repository(fixture)
+        fixture.expectLogin()
+        fixture.expect("POST", "/api/orders/72/payment") { request ->
+            assertOrderWrite(request)
+            fail(409, "PAYMENT_DEADLINE_PASSED")
+        }
+        fixture.expect("GET", "/api/orders/72") {
+            succeed(order().put("status", "CANCELLED").put("cancelReason", "PAYMENT_TIMEOUT"))
+        }
+
+        repository.signIn("test_customer", "fixture-password")
+        val failure = runCatching { repository.updateOrder("9", "72", OrderAction.PAY) }.exceptionOrNull()
+        assertEquals("PAYMENT_DEADLINE_PASSED", (failure as RentalApiException).code)
+        val refreshed = repository.order("9", "72")
+        assertEquals("CANCELLED", refreshed.summary.status)
+        assertEquals("PAYMENT_TIMEOUT", refreshed.cancelReason)
+        assertNull(refreshed.refundAmount)
+        assertTrue(actionsFor(refreshed.summary.status).isEmpty())
+        fixture.assertConsumed()
+    }
+
+    private fun actionsFor(status: String) = OrderAction.entries.filter { it.isAvailable(status) }
+
+    private fun assertOrderWrite(request: RecordedRequest) {
+        assertEquals("csrf-after-login", request.headers["X-XSRF-TOKEN"])
+        assertTrue(request.headers["Cookie"].orEmpty().contains("JSESSIONID=session-token"))
     }
 
     private fun repository(

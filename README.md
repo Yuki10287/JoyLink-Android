@@ -1,6 +1,6 @@
 # JoyLink Android · 实验三
 
-JoyLink 使用原生安卓界面，沿用暖白底、红色点缀和双列卡带页面。0.3.0 版提供卡带浏览、本机心愿单、租赁试算、顾客登录、下单和订单查询。
+JoyLink 使用原生安卓界面，沿用暖白底、红色点缀和双列卡带页面。0.4.0 版提供卡带浏览、本机心愿单和从租赁试算到提交归还的顾客订单流程。
 
 ## 租赁流程
 
@@ -8,10 +8,12 @@ JoyLink 使用原生安卓界面，沿用暖白底、红色点缀和双列卡带
 2. 点「继续下单」，使用网页版 JoyLink 的顾客账号登录。选择已有收货地址，或添加收件人、手机号和详细地址。
 3. 点「提交订单」后，服务端按当前价格计算订单金额并预占库存。订单详情显示实际金额、状态和支付截止时间。
 4. 在底部「订单」查阅本人订单及详情。提交遇到断线时，可从「核对上一笔提交」使用原确认编号恢复。
+5. 在订单详情中模拟支付或取消待支付订单。待发货订单也可取消，服务端会模拟退回租金和押金。支付超时后，详情会重新获取服务端状态。
+6. 订单发货后可确认收货，开始计算租期。寄回卡带后填写快递单号，整笔订单进入归还中。管理员在网页版确认归还后，详情会显示已完成和模拟退款金额。
 
 ## 直接体验
 
-安装 `JoyLink-0.3.0-debug.apk`，打开桌面上的 **JoyLink**。最低支持 Android 8.0（API 26）。这是课程开发用调试安装包，也可用 `:app:assembleDebug` 构建。
+安装 `JoyLink-0.4.0-debug.apk`，打开桌面上的 **JoyLink**。最低支持 Android 8.0（API 26）。这是课程开发用调试安装包，也可用 `:app:assembleDebug` 构建。
 
 1. 在“发现”中浏览、搜索游戏或选择分类。
 2. 点击封面查看详情，点击“加入心愿单”。列表的心形按钮也可以收藏或移除。
@@ -56,8 +58,8 @@ JoyLink 使用原生安卓界面，沿用暖白底、红色点缀和双列卡带
 | `ui/CatalogFragment.kt`、`GameAdapter.kt` | 双列列表、搜索、分类和收藏状态 |
 | `ui/DetailFragment.kt` | 游戏详情与收藏入口 |
 | `ui/RentalFragment.kt`、`data/RentalEstimate.kt` | 租期选择、费用试算和确认页 |
-| `ui/CheckoutFragment.kt`、`ui/OrdersFragment.kt`、`ui/OrderDetailFragment.kt` | 收货地址选择、订单提交、列表和详情 |
-| `data/RentalApi.kt`、`data/RentalOrdersRepository.kt` | JoyLink 会话与 CSRF、结算确认和订单查询 |
+| `ui/CheckoutFragment.kt`、`ui/OrdersFragment.kt`、`ui/OrderDetailFragment.kt` | 结算、订单列表及详情、按状态提供订单操作 |
+| `data/RentalApi.kt`、`data/RentalOrdersRepository.kt` | JoyLink 会话与 CSRF、结算确认、订单查询和履约接口 |
 | `ui/WishlistFragment.kt`、`WishlistAdapter.kt` | 心愿单列表、详情、移除和备注入口 |
 | `ui/NoteDialogFragment.kt` | 备注编辑面板 |
 | `ui/JoyLinkViewModel.kt` | 界面状态、搜索条件、异步操作与撤销 |
@@ -87,7 +89,7 @@ $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 
 `DatabaseContractTest` 包含 7 项数据库验证，使用独立临时数据库。`AppFlowTest` 操作测试设备上的应用心愿单，会重建编号 1 的塞尔达收藏作为测试数据，应在专用测试模拟器中运行。
 
-`RentalFlowTest` 覆盖从费用试算到顾客登录入口。`RentalOrdersContractTest` 使用模拟 HTTP 响应，覆盖 Cookie 和 CSRF、收货地址、下单与查询、订单提交断线恢复以及库存不足。
+`RentalFlowTest` 覆盖从费用试算到顾客登录入口。`RentalOrdersContractTest` 使用模拟 HTTP 响应，覆盖会话和 CSRF、下单断线恢复、库存不足、模拟支付、取消退款、确认收货、归还和支付超时。
 
 断网冷启动验证必须接在 `AppFlowTest` 成功之后，在模拟器设置中关闭 Wi-Fi 和移动数据，再强制停止应用并运行：
 

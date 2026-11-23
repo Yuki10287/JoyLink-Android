@@ -54,7 +54,16 @@ internal class RentalOrdersRepository(
     }
 
     suspend fun order(customerId: String, orderId: String): OrderDetails = forCustomer(customerId) {
-        api.order(orderId).also { checkOwner(customerId, it) }
+        api.order(orderId).also { checkOrder(customerId, it, orderId) }
+    }
+
+    suspend fun updateOrder(
+        customerId: String,
+        orderId: String,
+        action: OrderAction,
+        tracking: String? = null,
+    ): OrderDetails = forCustomer(customerId) {
+        api.updateOrder(orderId, action, tracking).also { checkOrder(customerId, it, orderId) }
     }
 
     suspend fun placeOrder(customerId: String, input: CheckoutRequest, gameName: String): OrderDetails =
@@ -86,13 +95,14 @@ internal class RentalOrdersRepository(
                 throw failure
             }
         }
-        checkOwner(customerId, order)
+        checkOrder(customerId, order, existingOrderId)
         saveAttempt(customerId, attempt.copy(orderId = order.summary.id))
         return order
     }
 
-    private fun checkOwner(customerId: String, order: OrderDetails) {
+    private fun checkOrder(customerId: String, order: OrderDetails, expectedId: String?) {
         if (order.customerId != customerId) throw IOException("Order ownership differs from session")
+        if (expectedId != null && order.summary.id != expectedId) throw IOException("Order ID differs from request")
     }
 
     private suspend fun <T> forCustomer(customerId: String, action: () -> T): T = serialized {

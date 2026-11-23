@@ -18,6 +18,8 @@ internal suspend fun rentalRequest(onError: (Int) -> Unit, action: suspend () ->
             "CUSTOMER_REQUIRED", "ACCESS_DENIED" -> R.string.account_customer_required
             "INSUFFICIENT_STOCK" -> R.string.order_stock_unavailable
             "GAME_NOT_RENTABLE" -> R.string.order_game_unavailable
+            "PAYMENT_DEADLINE_PASSED" -> R.string.order_payment_expired
+            "ORDER_STATE_CONFLICT" -> R.string.order_state_conflict
             "RESOURCE_NOT_FOUND" -> R.string.order_data_missing
             "INVALID_REQUEST", "VALIDATION_FAILED" -> R.string.order_request_invalid
             "CONFIRMATION_CONTENT_MISMATCH" -> R.string.order_checkout_mismatch
