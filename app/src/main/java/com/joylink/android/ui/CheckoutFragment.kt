@@ -13,11 +13,16 @@ import com.joylink.android.R
 import com.joylink.android.data.CheckoutRequest
 import com.joylink.android.data.OrderDetails
 import com.joylink.android.data.RentalEstimate
+import com.joylink.android.data.RentalOrdersRepository
 import com.joylink.android.data.ShippingAddress
 import com.joylink.android.databinding.FragmentCheckoutBinding
 import kotlinx.coroutines.launch
 
-class CheckoutFragment : Fragment(R.layout.fragment_checkout) {
+class CheckoutFragment internal constructor(
+    private val ordersOverride: RentalOrdersRepository?,
+) : Fragment(R.layout.fragment_checkout) {
+    constructor() : this(null)
+
     private var selectedAddressId: String? = null
     private var addressCustomer: String? = null
 
@@ -28,8 +33,9 @@ class CheckoutFragment : Fragment(R.layout.fragment_checkout) {
             addressCustomer = savedInstanceState.getString(ADDRESS_CUSTOMER)
         }
         val binding = FragmentCheckoutBinding.bind(view)
+        val viewOwner = viewLifecycleOwner
         val activity = requireActivity() as MainActivity
-        val orders = activity.rentalOrders
+        val orders = ordersOverride ?: activity.rentalOrders
         val gameId = arguments?.getString(GAME_ID)
         val gameName = arguments?.getString(GAME_NAME)
         val days = arguments?.getInt(RENTAL_DAYS) ?: 0
@@ -45,6 +51,7 @@ class CheckoutFragment : Fragment(R.layout.fragment_checkout) {
         binding.checkoutAddAddressButton.setOnClickListener { activity.openShippingAddress() }
 
         fun render() {
+            if (viewOwner.lifecycle.currentState == Lifecycle.State.DESTROYED) return
             val state = orders.state.value
             val pending = state.attempt
             val showAddresses = state.customer != null && pending == null && gameId != null
@@ -121,7 +128,7 @@ class CheckoutFragment : Fragment(R.layout.fragment_checkout) {
             addressesFailed = false
             message = null
             render()
-            viewLifecycleOwner.lifecycleScope.launch {
+            viewOwner.lifecycleScope.launch {
                 try {
                     rentalRequest({ error ->
                         message = error
@@ -145,11 +152,11 @@ class CheckoutFragment : Fragment(R.layout.fragment_checkout) {
             busy = true
             message = null
             render()
-            viewLifecycleOwner.lifecycleScope.launch {
+            viewOwner.lifecycleScope.launch {
                 try {
                     rentalRequest({ message = it }) {
                         val order = request()
-                        if (viewLifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                        if (viewOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
                             activity.showCompletedOrder(order.summary.id)
                         }
                     }
@@ -179,7 +186,7 @@ class CheckoutFragment : Fragment(R.layout.fragment_checkout) {
             }
         }
 
-        parentFragmentManager.setFragmentResultListener(ShippingAddressFragment.RESULT, viewLifecycleOwner) { _, result ->
+        parentFragmentManager.setFragmentResultListener(ShippingAddressFragment.RESULT, viewOwner) { _, result ->
             val id = result.getString(ShippingAddressFragment.CUSTOMER_ID)
             if (id != null && id == orders.state.value.customer?.id) {
                 addressCustomer = id
@@ -188,8 +195,8 @@ class CheckoutFragment : Fragment(R.layout.fragment_checkout) {
                 loadAddresses(id)
             }
         }
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+        viewOwner.lifecycleScope.launch {
+            viewOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 orders.state.collect { state ->
                     val customerId = state.customer?.id
                     if (addressCustomer != customerId) {
@@ -223,7 +230,12 @@ class CheckoutFragment : Fragment(R.layout.fragment_checkout) {
         private const val ADDRESS_ID = "checkoutAddressId"
         private const val ADDRESS_CUSTOMER = "checkoutAddressCustomer"
 
-        fun start(gameId: String, gameName: String, estimate: RentalEstimate) = CheckoutFragment().apply {
+        fun start(
+            gameId: String,
+            gameName: String,
+            estimate: RentalEstimate,
+            orders: RentalOrdersRepository? = null,
+        ) = CheckoutFragment(orders).apply {
             arguments = bundleOf(
                 GAME_ID to gameId,
                 GAME_NAME to gameName,

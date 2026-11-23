@@ -1,6 +1,12 @@
 package com.joylink.android
 
 import android.content.Context
+import android.widget.TextView
+import androidx.test.core.app.ActivityScenario
+import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.action.ViewActions.scrollTo
+import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.joylink.android.data.AddressDraft
@@ -8,8 +14,12 @@ import com.joylink.android.data.CheckoutRequest
 import com.joylink.android.data.OrderAction
 import com.joylink.android.data.RentalApi
 import com.joylink.android.data.RentalApiException
+import com.joylink.android.data.RentalEstimate
 import com.joylink.android.data.RentalOrdersRepository
 import com.joylink.android.data.normalizeReturnTracking
+import com.joylink.android.ui.CheckoutFragment
+import com.joylink.android.ui.MainActivity
+import com.joylink.android.ui.OrderDetailFragment
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
@@ -35,6 +45,53 @@ class RentalOrdersContractTest {
     fun cleanUpPreferences() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         temporaryPreferences.forEach { context.deleteSharedPreferences(it) }
+    }
+
+    @Test
+    fun submittingCheckoutOpensTheCreatedOrder() {
+        val fixture = RentalHttpFixture()
+        val repository = repository(fixture)
+        fixture.expectLogin()
+        fixture.expect("GET", "/api/account/addresses") { succeed(JSONArray().put(address())) }
+        var key = ""
+        fixture.expect("PUT", "/api/checkout-confirmations/") { request ->
+            key = request.path.substringAfterLast('/')
+            assertCheckout(request.body)
+            succeed(confirmation(key, request.body, null))
+        }
+        fixture.expect("POST", "/api/orders") { request ->
+            assertEquals(key, request.body.getString("confirmationKey"))
+            assertCheckout(request.body.getJSONObject("content"))
+            assertOrderWrite(request)
+            succeed(order())
+        }
+        runBlocking { repository.signIn("test_customer", "fixture-password") }
+
+        val estimate = requireNotNull(RentalEstimate.calculate("3.00", "40.00", 7))
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val checkout = CheckoutFragment.start("1", "测试卡带", estimate, repository)
+                activity.supportFragmentManager.beginTransaction().setReorderingAllowed(true)
+                    .replace(R.id.fragment_container, checkout, "checkout")
+                    .addToBackStack("checkout").commit()
+            }
+            waitForUi("已选中收货地址，可提交订单") { root ->
+                val action = root.findViewById<TextView>(R.id.checkout_action)
+                action != null && action.isEnabled && action.text == root.resources.getString(R.string.checkout_submit)
+            }
+            onView(withId(R.id.checkout_action)).perform(scrollTo(), click())
+            waitForUi("打开刚提交的订单详情") { root ->
+                val title = root.findViewById<TextView>(R.id.order_screen_title)
+                title?.text == root.resources.getString(R.string.order_details_title)
+            }
+            scenario.onActivity { activity ->
+                val detail = activity.supportFragmentManager.findFragmentById(R.id.fragment_container)
+                assertTrue(detail is OrderDetailFragment)
+                assertEquals("72", detail?.arguments?.getString("orderId"))
+            }
+        }
+        assertEquals("72", repository.state.value.attempt?.orderId)
+        fixture.assertConsumed()
     }
 
     @Test
