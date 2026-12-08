@@ -3,6 +3,7 @@ package com.joylink.android.ui
 import android.os.Bundle
 import android.view.View
 import androidx.core.os.BundleCompat
+import androidx.core.view.ViewCompat
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -41,8 +42,12 @@ class CatalogFilterDialog : BottomSheetDialogFragment(R.layout.dialog_catalog_fi
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         val binding = DialogCatalogFiltersBinding.bind(view)
+        listOf(binding.filterTitle, binding.filterStockHeading, binding.filterCategoriesHeading,
+            binding.filterPlayersHeading, binding.filterLanguagesHeading).forEach {
+            ViewCompat.setAccessibilityHeading(it, true)
+        }
         viewLifecycleOwner.lifecycleScope.launch {
-            val games = model.repository.games.first()
+            val games = model.games.first()
             val categories = games.map { it.categoryName }.filter { it.isNotBlank() }.toSortedSet()
             val languages = games.flatMap { it.languages.split(',') }.filter { it.isNotBlank() }.toSortedSet()
             fun render() {

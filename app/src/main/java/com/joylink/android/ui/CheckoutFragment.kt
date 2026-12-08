@@ -10,94 +10,44 @@ import android.view.View
 import androidx.core.view.isVisible
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.joylink.android.R
-import com.joylink.android.data.CheckoutAttempt
-import com.joylink.android.data.CheckoutRequest
-import com.joylink.android.data.Game
-import com.joylink.android.data.OrderDetails
 import com.joylink.android.data.OrderGame
 import com.joylink.android.data.RentalEstimate
 import com.joylink.android.data.RentalOrdersRepository
-import com.joylink.android.data.ShippingAddress
 import com.joylink.android.databinding.FragmentCheckoutBinding
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 class CheckoutFragment internal constructor(
     private val ordersOverride: RentalOrdersRepository?,
 ) : Fragment(R.layout.fragment_checkout) {
     constructor() : this(null)
-
-    private var selectedAddressId: String? = null
-    private var addressCustomer: String? = null
-    private var gamesExpanded = false
+    private val model: CheckoutViewModel by viewModels {
+        rentalViewModelFactory { app, saved ->
+            CheckoutViewModel(ordersOverride ?: app.rentalOrders, saved, app.repository.games) { id ->
+                app.getString(R.string.checkout_cartridge_without_title, id)
+            }
+        }
+    }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        if (savedInstanceState != null) {
-            selectedAddressId = savedInstanceState.getString(ADDRESS_ID)
-            addressCustomer = savedInstanceState.getString(ADDRESS_CUSTOMER)
-            gamesExpanded = savedInstanceState.getBoolean(GAMES_EXPANDED)
-        }
         val binding = FragmentCheckoutBinding.bind(view)
-        val viewOwner = viewLifecycleOwner
         val activity = requireActivity() as MainActivity
-        val orders = ordersOverride ?: activity.rentalOrders
-        val args = arguments
-        val gameIds = args?.getStringArrayList(GAME_IDS) ?: listOfNotNull(args?.getString(GAME_ID))
-        val cartEntryKeys = args?.getStringArrayList(CART_ENTRY_KEYS).orEmpty()
-        val savedTitles = args?.getStringArrayList(GAME_TITLES).orEmpty()
-        val savedCovers = args?.getStringArrayList(GAME_COVERS).orEmpty()
-        val bookedGames = gameIds.mapIndexedNotNull { index, id ->
-            savedTitles.getOrNull(index)?.let { OrderGame(id, it, savedCovers.getOrNull(index)) }
-        }
-        val legacyName = args?.getString(GAME_NAME)
-        val days = args?.getInt(RENTAL_DAYS) ?: 0
-        val estimate = args?.getString(ESTIMATE).orEmpty()
-        val rent = args?.getString(RENT)
-        val deposit = args?.getString(DEPOSIT)
-        val hasGames = gameIds.isNotEmpty()
         val previewCovers = listOf(binding.checkoutCoverFirst.root, binding.checkoutCoverSecond.root, binding.checkoutCoverThird.root)
-        var catalogue = emptyMap<String, Game>()
         var previewGames = emptyList<OrderGame>()
         var displayedRows = emptyList<OrderGame>()
-        var addresses: List<ShippingAddress>? = null
-        var addressLoad: Job? = null
-        var submitting = false
-        var readingAddresses = false
-        var addressesFailed = false
-        var message: Int? = null
-
         binding.header.orderScreenTitle.setText(R.string.checkout_title)
         binding.header.orderBack.setOnClickListener { parentFragmentManager.popBackStack() }
         binding.checkoutTotal.orderFactValue.setTextAppearance(R.style.Text_JoyLink_Price)
 
-        fun cartridges(pending: CheckoutAttempt?): List<OrderGame> {
-            val ids = pending?.request?.gameIds ?: gameIds
-            val snapshots = when {
-                pending == null -> bookedGames
-                pending.games.isNotEmpty() -> pending.games
-                ids == gameIds -> bookedGames
-                else -> emptyList()
-            }.associateBy { it.id }
-            val singleName = (pending?.gameName ?: legacyName)?.takeIf { ids.size == 1 && it.isNotBlank() }
-            return ids.map { id ->
-                val snapshot = snapshots[id]
-                val catalogGame = catalogue[id]
-                OrderGame(
-                    id,
-                    snapshot?.name ?: singleName ?: catalogGame?.name ?: getString(R.string.checkout_cartridge_without_title, id),
-                    snapshot?.coverUrl?.takeIf { it.isNotBlank() } ?: catalogGame?.coverUrl,
-                )
-            }
-        }
-
-        fun renderCartridges(pending: CheckoutAttempt?) {
-            val items = cartridges(pending)
-            val rentalDays = pending?.request?.days ?: days
+        fun renderCartridges(ui: CheckoutUiState) {
+            val items = ui.games
+            val rentalDays = ui.days
+            val gamesExpanded = ui.gamesExpanded
             val multiple = items.size > 1
             binding.checkoutSummary.isVisible = items.isNotEmpty()
             binding.checkoutTerms.text = if (multiple) {
@@ -130,15 +80,21 @@ class CheckoutFragment internal constructor(
             }
         }
 
-        fun render() {
-            if (viewOwner.lifecycle.currentState == Lifecycle.State.DESTROYED) return
-            val state = orders.state.value
+        fun render(ui: CheckoutUiState) {
+            val state = ui.account
+            val hasGames = ui.hasGames
+            val addresses = ui.addresses
+            val selectedAddressId = ui.selectedAddressId
+            val submitting = ui.submitting
+            val readingAddresses = ui.readingAddresses
+            val rent = ui.rent
+            val deposit = ui.deposit
             val pending = state.attempt
             val showAddresses = state.customer != null && pending == null && hasGames
             val selected = addresses?.firstOrNull { it.id == selectedAddressId }
             val addressesEmpty = addresses?.isEmpty() == true
             val busy = submitting || readingAddresses
-            renderCartridges(pending)
+            renderCartridges(ui)
             binding.checkoutAddressSection.isVisible = showAddresses
             binding.checkoutSectionGap.isVisible = showAddresses && binding.checkoutSummary.isVisible
             binding.checkoutRecipient.isVisible = selected != null
@@ -156,13 +112,13 @@ class CheckoutFragment internal constructor(
                 else -> null
             })
 
-            val total = estimate.takeIf { hasGames && pending == null && it.isNotBlank() }
+            val total = ui.total
             binding.checkoutTotal.showFact(R.string.checkout_estimate_label, total?.let { getString(R.string.rental_currency, it) })
             binding.checkoutFeeDetail.isVisible = total != null && rent != null && deposit != null
             if (rent != null && deposit != null) {
                 binding.checkoutFeeDetail.text = getString(R.string.cart_fee_components, rent, deposit)
             }
-            binding.checkoutMessage.showOrderMessage(message)
+            binding.checkoutMessage.showOrderMessage(ui.message)
             binding.checkoutHint.showOrderMessage(when {
                 state.customer == null -> null
                 submitting -> R.string.checkout_submitting
@@ -185,160 +141,67 @@ class CheckoutFragment internal constructor(
                 (!showAddresses || addresses == null || addressesEmpty || selected != null)
         }
 
-        fun loadAddresses(customerId: String) {
-            if (submitting || readingAddresses) return
-            readingAddresses = true
-            addressesFailed = false
-            message = null
-            render()
-            addressLoad = viewOwner.lifecycleScope.launch {
-                try {
-                    rentalRequest({ error ->
-                        if (addressCustomer == customerId) {
-                            message = error
-                            addressesFailed = true
-                        }
-                    }) {
-                        val list = orders.addresses(customerId)
-                        if (orders.state.value.customer?.id == customerId) {
-                            addresses = list
-                            selectedAddressId = (list.firstOrNull { it.id == selectedAddressId }
-                                ?: list.firstOrNull { it.isDefault }
-                                ?: list.firstOrNull())?.id
-                        }
-                    }
-                } finally {
-                    if (addressCustomer == customerId) {
-                        readingAddresses = false
-                        render()
-                    }
-                }
-            }
-        }
-
-        fun submit(request: suspend () -> OrderDetails) {
-            submitting = true
-            message = null
-            render()
-            viewOwner.lifecycleScope.launch {
-                try {
-                    rentalRequest({ message = it }) {
-                        val order = request()
-                        if (viewOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
-                            activity.showOrders(order.summary.id, order, ordersOverride)
-                        }
-                    }
-                } finally {
-                    submitting = false
-                    render()
-                }
-            }
-        }
-
         binding.checkoutToggleGames.setOnClickListener {
             if (ValueAnimator.areAnimatorsEnabled() && binding.checkoutBody.isLaidOut) {
-                TransitionManager.beginDelayedTransition(
-                    binding.checkoutBody, TransitionSet().addTransition(ChangeBounds()).addTransition(Fade()).setDuration(170L),
-                )
+                TransitionManager.beginDelayedTransition(binding.checkoutBody,
+                    TransitionSet().addTransition(ChangeBounds()).addTransition(Fade()).setDuration(170L))
             }
-            gamesExpanded = !gamesExpanded
-            render()
+            model.toggleGames()
         }
         binding.checkoutChangeAddress.setOnClickListener {
-            val customer = orders.state.value.customer ?: return@setOnClickListener
-            val choices = addresses?.takeIf { it.isNotEmpty() } ?: return@setOnClickListener
+            val state = model.state.value
+            val customer = state.account.customer ?: return@setOnClickListener
+            val choices = state.addresses?.takeIf { it.isNotEmpty() } ?: return@setOnClickListener
             val manager = childFragmentManager
-            if (addressCustomer == customer.id && !manager.isStateSaved &&
-                manager.findFragmentByTag(CheckoutAddressSheet.TAG) == null
-            ) {
-                CheckoutAddressSheet.show(customer.id, choices, selectedAddressId).show(manager, CheckoutAddressSheet.TAG)
+            if (!manager.isStateSaved && manager.findFragmentByTag(CheckoutAddressSheet.TAG) == null) {
+                CheckoutAddressSheet.show(customer.id, choices, state.selectedAddressId).show(manager, CheckoutAddressSheet.TAG)
             }
         }
-        childFragmentManager.setFragmentResultListener(CheckoutAddressSheet.RESULT, viewOwner) { _, result ->
-            val customerId = orders.state.value.customer?.id ?: return@setFragmentResultListener
+        childFragmentManager.setFragmentResultListener(CheckoutAddressSheet.RESULT, viewLifecycleOwner) { _, result ->
+            val state = model.state.value
+            val customerId = state.account.customer?.id ?: return@setFragmentResultListener
             if (result.getString(CheckoutAddressSheet.CUSTOMER_ID) != customerId ||
-                orders.state.value.attempt != null || submitting
-            ) return@setFragmentResultListener
+                state.account.attempt != null || state.submitting) return@setFragmentResultListener
             val id = result.getString(CheckoutAddressSheet.ADDRESS_ID)
-            if (id == null) {
-                activity.openShippingAddress(selectForCheckout = true)
-            } else if (addresses == null || addresses?.any { it.id == id } == true) {
-                selectedAddressId = id
-                render()
-            }
+            if (id == null) activity.openShippingAddress(selectForCheckout = true)
+            else model.selectAddress(customerId, id)
         }
         binding.checkoutAction.setOnClickListener {
-            if (submitting || readingAddresses) return@setOnClickListener
-            val state = orders.state.value
-            val customer = state.customer
-            val pending = state.attempt
+            val state = model.state.value
+            if (state.submitting || state.readingAddresses) return@setOnClickListener
+            val pending = state.account.attempt
             val orderId = pending?.orderId
-            val addressId = selectedAddressId
             when {
-                customer == null -> activity.openLogin()
-                orderId != null -> activity.showOrders(orderId, ordersOverride = ordersOverride)
-                pending != null -> submit { orders.resumeOrder(customer.id) }
-                !hasGames -> activity.showOrders(ordersOverride = ordersOverride)
-                addressCustomer != customer.id -> Unit
-                addresses == null -> loadAddresses(customer.id)
-                addresses?.isEmpty() == true -> activity.openShippingAddress(selectForCheckout = true)
-                addressId != null && days in RentalEstimate.allowedDays && addresses?.any { it.id == addressId } == true -> {
-                    val games = cartridges(null)
-                    submit {
-                        orders.placeOrder(
-                            customer.id, CheckoutRequest(gameIds, days, addressId),
-                            legacyName ?: games.joinToString("、") { it.name }, cartEntryKeys, games,
-                        )
+                state.account.customer == null -> activity.openLogin()
+                orderId != null -> activity.showOrders(orderId, ordersOverride = model.navigationOrders)
+                pending != null -> model.submit()
+                !state.hasGames -> activity.showOrders(ordersOverride = model.navigationOrders)
+                state.addresses == null -> model.refreshAddresses()
+                state.addresses.isEmpty() -> activity.openShippingAddress(selectForCheckout = true)
+                else -> model.submit()
+            }
+        }
+        parentFragmentManager.setFragmentResultListener(ShippingAddressFragment.RESULT, viewLifecycleOwner) { _, result ->
+            result.getString(ShippingAddressFragment.CUSTOMER_ID)?.let { customerId ->
+                model.addressSaved(customerId, result.getString(ShippingAddressFragment.ADDRESS_ID))
+            }
+        }
+        var addressCustomer = model.state.value.account.customer?.id
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                model.state.collect { state ->
+                    if (addressCustomer != state.account.customer?.id) {
+                        addressCustomer = state.account.customer?.id
+                        (childFragmentManager.findFragmentByTag(CheckoutAddressSheet.TAG) as? DialogFragment)?.dismissAllowingStateLoss()
+                    }
+                    render(state)
+                    state.completedOrder?.takeUnless { parentFragmentManager.isStateSaved }?.let { order ->
+                        activity.showOrders(order.summary.id, order, model.navigationOrders)
+                        model.orderOpened()
                     }
                 }
             }
         }
-
-        parentFragmentManager.setFragmentResultListener(ShippingAddressFragment.RESULT, viewOwner) { _, result ->
-            val id = result.getString(ShippingAddressFragment.CUSTOMER_ID)
-            if (id != null && id == orders.state.value.customer?.id) {
-                addressCustomer = id
-                selectedAddressId = result.getString(ShippingAddressFragment.ADDRESS_ID)
-                addressesFailed = false
-                loadAddresses(id)
-            }
-        }
-        viewOwner.lifecycleScope.launch {
-            viewOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                launch {
-                    activity.model.repository.games.collect { games ->
-                        catalogue = games.associateBy { it.id }
-                        render()
-                    }
-                }
-                orders.state.collect { state ->
-                    val customerId = state.customer?.id
-                    if (addressCustomer != customerId) {
-                        addressCustomer = customerId
-                        addressLoad?.cancel()
-                        readingAddresses = false
-                        selectedAddressId = null
-                        addresses = null
-                        addressesFailed = false
-                        message = null
-                        (childFragmentManager.findFragmentByTag(CheckoutAddressSheet.TAG) as? DialogFragment)
-                            ?.dismissAllowingStateLoss()
-                    }
-                    if (customerId != null && hasGames && state.attempt == null && addresses == null && !addressesFailed) {
-                        loadAddresses(customerId)
-                    }
-                    render()
-                }
-            }
-        }
-        render()
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        outState.putString(ADDRESS_ID, selectedAddressId)
-        outState.putString(ADDRESS_CUSTOMER, addressCustomer)
-        outState.putBoolean(GAMES_EXPANDED, gamesExpanded)
     }
 
     internal companion object {

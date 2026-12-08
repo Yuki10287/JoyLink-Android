@@ -188,6 +188,8 @@ class RentalOrdersContractTest {
             waitForList(1, R.string.order_status_completed)
             onView(withId(R.id.order_shortcut_payment)).perform(click())
             waitForList(20, R.string.order_status_payment)
+            scenario.recreate()
+            waitForList(20, R.string.order_status_payment)
             onView(withId(R.id.orders_more_button)).perform(click())
             waitForList(21, R.string.order_status_payment)
             onView(withId(R.id.order_shortcut_receipt)).perform(click())
@@ -213,6 +215,8 @@ class RentalOrdersContractTest {
         fixture.expect("GET", "/api/account/addresses") {
             succeed(JSONArray().put(address()).put(address().put("id", "42").put("addressText", "另一个测试地址").put("isDefault", false)))
         }
+        val submitted = java.util.concurrent.CountDownLatch(1)
+        val finish = java.util.concurrent.CountDownLatch(1)
         var key = ""
         fixture.expect("PUT", "/api/checkout-confirmations/") { request ->
             key = request.path.substringAfterLast('/')
@@ -223,6 +227,8 @@ class RentalOrdersContractTest {
             assertEquals(key, request.body.getString("confirmationKey"))
             assertCheckout(request.body.getJSONObject("content"), addressId = "42")
             assertOrderWrite(request)
+            submitted.countDown()
+            assertTrue("Release the simulated order response", finish.await(20, java.util.concurrent.TimeUnit.SECONDS))
             succeed(order())
         }
         fixture.expect("GET", "/api/orders?page=1&pageSize=20") {
@@ -248,8 +254,17 @@ class RentalOrdersContractTest {
             screenshot("15-checkout-address-sheet")
             onView(withSubstring("另一个测试地址")).perform(click())
             onView(withId(R.id.checkout_selected_address)).check(matches(withText("另一个测试地址")))
+            scenario.recreate()
+            onView(withId(R.id.checkout_selected_address)).check(matches(withText("另一个测试地址")))
             screenshot("16-checkout-confirm")
             onView(withId(R.id.checkout_action)).perform(click())
+            try {
+                assertTrue(submitted.await(10, java.util.concurrent.TimeUnit.SECONDS))
+                scenario.recreate()
+                waitForUi("重建后仍在提交同一笔订单") { root ->
+                    root.findViewById<View>(R.id.checkout_action)?.isEnabled == false
+                }
+            } finally { finish.countDown() }
             waitForUi("刚提交的订单原位展开并确认") { root ->
                 val title = root.findViewById<TextView>(R.id.order_screen_title)
                 title?.text == root.resources.getString(R.string.orders_title) &&
@@ -626,7 +641,9 @@ class RentalOrdersContractTest {
         .put("id", "72").put("customerId", "9").put("status", "PENDING_PAYMENT").put("rentalDays", 7)
         .put("rentAmount", "21.00").put("depositAmount", "40.00").put("totalAmount", "61.00")
         .put("createdAt", "2026-11-23T20:00:00").put("paymentDueAt", "2026-11-23T20:05:00")
-        .put("shippingTracking", JSONObject.NULL).put("returnDueAt", JSONObject.NULL).put("items", games())
+        .put("shippingTracking", JSONObject.NULL).put("returnDueAt", JSONObject.NULL)
+        .put("items", JSONArray().put(JSONObject().put("gameId", "1").put("gameName", "测试卡带")
+            .put("dailyRent", "3.00").put("deposit", "40.00"))).put("games", games())
 
     private fun confirmation(key: String, content: JSONObject, orderId: String?) =
         JSONObject().put("confirmationKey", key).put("content", content).put("orderId", orderId ?: JSONObject.NULL)
@@ -655,7 +672,7 @@ internal class RentalHttpFixture {
         requests.addLast(ExpectedRequest(method, path, respond))
     }
 
-    fun expectLogin() {
+    fun expectLogin(beforeResponse: () -> Unit = {}) {
         expect("GET", "/api/auth/csrf") {
             succeed(JSONObject.NULL, cookies = listOf("XSRF-TOKEN=csrf-before-login; Path=/api; Secure"))
         }
@@ -663,6 +680,7 @@ internal class RentalHttpFixture {
             assertEquals("csrf-before-login", request.headers["X-XSRF-TOKEN"])
             assertEquals("test_customer", request.body.getString("username"))
             assertEquals("fixture-password", request.body.getString("password"))
+            beforeResponse()
             succeed(
                 JSONObject().put("id", "9").put("role", "CUSTOMER").put("nickname", "测试顾客"),
                 cookies = listOf("JSESSIONID=session-token; Path=/api; Secure; HttpOnly"),

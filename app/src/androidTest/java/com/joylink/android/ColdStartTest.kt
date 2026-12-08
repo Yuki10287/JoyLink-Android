@@ -26,7 +26,7 @@ class ColdStartTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             onView(withId(R.id.nav_wishlist)).perform(click())
             waitForUi("离线冷启动读出备注") { root -> root.findViewById<TextView>(R.id.note)?.text?.contains("实验三验证") == true }
-            onView(withContentDescription("编辑塞尔达传说 王国之泪的备注")).perform(click())
+            onView(withId(R.id.edit_note)).perform(click())
             waitForUi("离线备注可编辑") { root -> root.findViewById<android.view.View>(R.id.save)?.isEnabled == true }
             onView(withId(R.id.note_input)).perform(replaceText("离线修改也已保存"), closeSoftKeyboard())
             screenshot("04-note-editor")

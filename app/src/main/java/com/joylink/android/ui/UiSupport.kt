@@ -5,6 +5,7 @@ import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
 import android.widget.ImageView
+import android.widget.EditText
 import coil.load
 import coil.request.SuccessResult
 import coil.result
@@ -22,6 +23,13 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 private const val ORDER_CARTRIDGE_ARTWORK_DP = 108
+
+internal fun EditText.showDraft(value: String) {
+    if (text.toString() != value) {
+        setText(value)
+        setSelection(length())
+    }
+}
 private const val SQUARE_COVER_ASSET = "file:///android_asset/square-covers/"
 
 private val orderSquareCrop = object : Transformation {

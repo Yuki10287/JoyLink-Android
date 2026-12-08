@@ -23,7 +23,7 @@ class NoteDialogFragment : BottomSheetDialogFragment() {
         dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         b.save.isEnabled = false
         lifecycleScope.launch {
-            val entry = model.repository.database.wishlist().find(model.repository.scopeId, id)
+            val entry = model.noteEntry(id)
             if(entry == null) { dismissAllowingStateLoss(); return@launch }
             b.gameName.text = entry.game.name
             b.noteInput.setText(savedInstanceState?.getString("draft") ?: entry.note)

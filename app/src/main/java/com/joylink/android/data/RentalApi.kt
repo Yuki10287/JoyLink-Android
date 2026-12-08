@@ -218,8 +218,20 @@ internal class RentalApi(
         createdAt = json.getString("createdAt"),
     )
 
+    private fun orderDetailSummary(json: JSONObject): OrderSummary {
+        // Order items are the rental snapshot; current artwork is returned separately in games.
+        // Join by ID, since the two arrays need not have the same order.
+        val covers = json.optJSONArray("games")?.objects { game ->
+            game.nullableString("gameId") to game.nullableString("coverUrl")
+        }.orEmpty().filter { it.first != null }.toMap()
+        val summary = orderSummary(json, "items")
+        return summary.copy(games = summary.games.map { game ->
+            game.copy(coverUrl = covers[game.id]?.takeIf { it.isNotBlank() } ?: game.coverUrl)
+        })
+    }
+
     private fun orderDetails(json: JSONObject) = OrderDetails(
-        summary = orderSummary(json, "items"),
+        summary = orderDetailSummary(json),
         customerId = json.getString("customerId"),
         recipient = json.getString("recipientName"),
         phone = json.getString("phone"),

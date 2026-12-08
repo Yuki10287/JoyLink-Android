@@ -17,7 +17,6 @@ import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import com.joylink.android.JoyLinkApp
 import com.google.android.material.snackbar.Snackbar
 import com.joylink.android.R
 import com.joylink.android.data.OrderDetails
@@ -31,7 +30,6 @@ import kotlinx.coroutines.launch
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     val model: JoyLinkViewModel by viewModels { JoyLinkViewModel.Factory }
-    internal val rentalOrders get() = (application as JoyLinkApp).rentalOrders
     private var rootTab = R.id.nav_catalog
     private var tabStates = Bundle()
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -148,13 +146,13 @@ class MainActivity : AppCompatActivity() {
         push(LoginFragment(), "login")
     }
     internal fun openRegistration() {
-        push(AccountFormFragment.forMode(AccountFormFragment.Mode.REGISTER), "registration")
+        push(AccountFormFragment.forMode(AccountFormMode.REGISTER), "registration")
     }
     internal fun openProfile() {
-        push(AccountFormFragment.forMode(AccountFormFragment.Mode.PROFILE), "profile")
+        push(AccountFormFragment.forMode(AccountFormMode.PROFILE), "profile")
     }
     internal fun openPassword() {
-        push(AccountFormFragment.forMode(AccountFormFragment.Mode.PASSWORD), "password")
+        push(AccountFormFragment.forMode(AccountFormMode.PASSWORD), "password")
     }
     internal fun openAddressBook() {
         push(AddressBookFragment(), "address-book")

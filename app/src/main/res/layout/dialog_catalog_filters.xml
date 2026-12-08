@@ -13,10 +13,10 @@
         android:paddingHorizontal="20dp">
 
         <TextView
+            android:id="@+id/filter_title"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:accessibilityHeading="true"
             android:text="@string/catalog_filter"
             android:textAppearance="@style/Text.JoyLink.Title" />
 
@@ -42,24 +42,24 @@
             android:paddingHorizontal="20dp"
             android:paddingBottom="12dp">
 
-            <TextView style="@style/Widget.JoyLink.FilterHeading" android:text="@string/catalog_filter_stock" />
+            <TextView android:id="@+id/filter_stock_heading" style="@style/Widget.JoyLink.FilterHeading" android:text="@string/catalog_filter_stock" />
             <com.google.android.material.chip.ChipGroup
                 android:id="@+id/filter_stock"
                 style="@style/Widget.JoyLink.FilterGroup"
                 app:selectionRequired="true"
                 app:singleSelection="true" />
 
-            <TextView style="@style/Widget.JoyLink.FilterHeading" android:text="@string/catalog_filter_categories" />
+            <TextView android:id="@+id/filter_categories_heading" style="@style/Widget.JoyLink.FilterHeading" android:text="@string/catalog_filter_categories" />
             <com.google.android.material.chip.ChipGroup
                 android:id="@+id/filter_categories"
                 style="@style/Widget.JoyLink.FilterGroup" />
 
-            <TextView style="@style/Widget.JoyLink.FilterHeading" android:text="@string/catalog_filter_players" />
+            <TextView android:id="@+id/filter_players_heading" style="@style/Widget.JoyLink.FilterHeading" android:text="@string/catalog_filter_players" />
             <com.google.android.material.chip.ChipGroup
                 android:id="@+id/filter_players"
                 style="@style/Widget.JoyLink.FilterGroup" />
 
-            <TextView style="@style/Widget.JoyLink.FilterHeading" android:text="@string/catalog_filter_languages" />
+            <TextView android:id="@+id/filter_languages_heading" style="@style/Widget.JoyLink.FilterHeading" android:text="@string/catalog_filter_languages" />
             <com.google.android.material.chip.ChipGroup
                 android:id="@+id/filter_languages"
                 style="@style/Widget.JoyLink.FilterGroup" />

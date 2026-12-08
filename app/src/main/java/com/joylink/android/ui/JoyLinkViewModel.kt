@@ -41,7 +41,7 @@ internal data class CartState(val rows: List<CartRow> = emptyList(), val updatin
 }
 
 class JoyLinkViewModel internal constructor(
-    val repository: JoyLinkRepository,
+    private val repository: JoyLinkRepository,
     private val saved: SavedStateHandle,
     private val rentalCart: RentalCart,
 ) : ViewModel() {
@@ -75,6 +75,8 @@ class JoyLinkViewModel internal constructor(
     internal fun rentalDaysDraft(gameId: String): String? = saved["rentDays:$gameId"]
     internal fun saveRentalDaysDraft(gameId: String, draft: String) { saved["rentDays:$gameId"] = draft }
     internal val cartEntries = rentalCart.entries
+    internal val games = repository.games
+    internal suspend fun noteEntry(id: String) = repository.database.wishlist().find(repository.scopeId, id)
     internal val cart = combine(repository.games, cartEntries, cartUpdates) { games, entries, updates ->
         val byId = games.associateBy { it.id }
         CartState(entries.map { CartRow(it, byId[it.gameId]) }, updating = updates > 0)

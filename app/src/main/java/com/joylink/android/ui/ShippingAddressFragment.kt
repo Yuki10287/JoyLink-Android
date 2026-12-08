@@ -3,91 +3,66 @@ package com.joylink.android.ui
 import android.os.Bundle
 import android.view.View
 import androidx.core.os.bundleOf
-import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.joylink.android.R
-import com.joylink.android.data.AddressDraft
 import com.joylink.android.databinding.FragmentShippingAddressBinding
 import kotlinx.coroutines.launch
 
 class ShippingAddressFragment : Fragment(R.layout.fragment_shipping_address) {
+    private val model: ShippingAddressViewModel by viewModels {
+        rentalViewModelFactory { app, saved -> ShippingAddressViewModel(app.rentalOrders, saved) }
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         val binding = FragmentShippingAddressBinding.bind(view)
         val activity = requireActivity() as MainActivity
-        val orders = activity.rentalOrders
-        val owner = viewLifecycleOwner
-        val addressId = arguments?.getString(ADDRESS_ID)
-        val selectForCheckout = arguments?.getBoolean(SELECT_FOR_CHECKOUT) == true
-        var loaded = addressId == null
-        binding.header.orderScreenTitle.setText(if (addressId == null) R.string.checkout_add_address else R.string.address_edit)
+        binding.header.orderScreenTitle.setText(if (model.addressId == null) R.string.checkout_add_address else R.string.address_edit)
         binding.header.orderBack.setOnClickListener { parentFragmentManager.popBackStack() }
-
-        fun loadAddress() {
-            val customerId = orders.state.value.customer?.id
-            if (customerId == null || addressId == null) return
-            binding.addressSaveButton.isEnabled = false
-            binding.addressMessage.showOrderMessage(R.string.checkout_addresses_loading)
-            owner.lifecycleScope.launch {
-                try {
-                    rentalRequest(binding.addressMessage::showOrderMessage) {
-                        val address = orders.address(customerId, addressId)
-                        binding.addressRecipientInput.setText(address.recipient)
-                        binding.addressPhoneInput.setText(address.phone)
-                        binding.addressFullInput.setText(address.address)
-                        binding.addressDefault.isChecked = address.isDefault
-                        loaded = true
-                        binding.addressMessage.showOrderMessage(null)
-                    }
-                } finally {
-                    binding.addressSaveButton.setText(if (loaded) R.string.address_save else R.string.orders_retry)
-                    binding.addressSaveButton.isEnabled = true
-                }
-            }
-        }
-        if (!loaded) loadAddress()
-
+        binding.addressRecipientInput.doAfterTextChanged { model.edit("addressRecipient", it.toString()) }
+        binding.addressPhoneInput.doAfterTextChanged { model.edit("addressPhone", it.toString()) }
+        binding.addressFullInput.doAfterTextChanged { model.edit("addressText", it.toString()) }
+        binding.addressDefault.setOnCheckedChangeListener { _, checked -> model.setDefault(checked) }
         binding.addressSaveButton.setOnClickListener {
-            val customer = orders.state.value.customer
-            if (customer == null) {
-                activity.openLogin()
-                return@setOnClickListener
-            }
-            if (!loaded) {
-                loadAddress()
-                return@setOnClickListener
-            }
-            val draft = AddressDraft(
-                binding.addressRecipientInput.text?.toString().orEmpty().trim(),
-                binding.addressPhoneInput.text?.toString().orEmpty().trim(),
-                binding.addressFullInput.text?.toString().orEmpty().trim(),
-                binding.addressDefault.isChecked.takeIf { addressId != null || it },
-            )
-            val validPhone = draft.phone.length == 11 && draft.phone.all { it in '0'..'9' }
-            binding.addressRecipientLayout.error = if (draft.recipient.isEmpty()) getString(R.string.address_recipient_required) else null
-            binding.addressPhoneLayout.error = if (validPhone) null else getString(R.string.address_phone_invalid)
-            binding.addressFullLayout.error = if (draft.address.isEmpty()) getString(R.string.address_full_required) else null
-            if (draft.recipient.isEmpty() || !validPhone || draft.address.isEmpty()) return@setOnClickListener
-
-            binding.addressSaveButton.isEnabled = false
-            binding.addressMessage.showOrderMessage(null)
-            owner.lifecycleScope.launch {
-                try {
-                    rentalRequest(binding.addressMessage::showOrderMessage) {
-                        val address = if (addressId == null) orders.addAddress(customer.id, draft)
-                        else orders.updateAddress(customer.id, addressId, draft)
-                        if (!owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return@rentalRequest
-                        ViewCompat.getWindowInsetsController(binding.root)?.hide(WindowInsetsCompat.Type.ime())
-                        if (selectForCheckout) {
-                            parentFragmentManager.setFragmentResult(RESULT, bundleOf(CUSTOMER_ID to customer.id, ADDRESS_ID to address.id))
-                        }
+            if (!model.state.value.authorized) activity.openLogin() else model.save()
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                model.state.collect { state ->
+                    binding.addressRecipientInput.showDraft(state.draft.recipient)
+                    binding.addressPhoneInput.showDraft(state.draft.phone)
+                    binding.addressFullInput.showDraft(state.draft.address)
+                    binding.addressDefault.isChecked = state.draft.isDefault == true
+                    val editable = state.authorized && state.loaded && !state.busy
+                    binding.addressRecipientInput.isEnabled = editable
+                    binding.addressPhoneInput.isEnabled = editable
+                    binding.addressFullInput.isEnabled = editable
+                    binding.addressDefault.isEnabled = editable
+                    binding.addressRecipientLayout.error = state.errors["addressRecipient"]?.let(::getString)
+                    binding.addressPhoneLayout.error = state.errors["addressPhone"]?.let(::getString)
+                    binding.addressFullLayout.error = state.errors["addressText"]?.let(::getString)
+                    binding.addressMessage.showOrderMessage(state.message)
+                    binding.addressSaveButton.isEnabled = !state.busy
+                    binding.addressSaveButton.setText(when {
+                        !state.authorized -> R.string.account_sign_in
+                        !state.loaded -> R.string.orders_retry
+                        else -> R.string.address_save
+                    })
+                    val savedId = state.savedAddressId
+                    if (savedId != null && !parentFragmentManager.isStateSaved) {
+                        WindowCompat.getInsetsController(activity.window, binding.root).hide(WindowInsetsCompat.Type.ime())
+                        val result = bundleOf(CUSTOMER_ID to state.customerId, ADDRESS_ID to savedId)
+                        parentFragmentManager.setFragmentResult(UPDATED, result)
+                        if (model.selectForCheckout) parentFragmentManager.setFragmentResult(RESULT, result)
                         parentFragmentManager.popBackStack()
                     }
-                } finally {
-                    binding.addressSaveButton.isEnabled = true
                 }
             }
         }
@@ -95,6 +70,7 @@ class ShippingAddressFragment : Fragment(R.layout.fragment_shipping_address) {
 
     internal companion object {
         const val RESULT = "saved-shipping-address"
+        const val UPDATED = "updated-shipping-address"
         const val ADDRESS_ID = "addressId"
         const val CUSTOMER_ID = "customerId"
         private const val SELECT_FOR_CHECKOUT = "selectForCheckout"
