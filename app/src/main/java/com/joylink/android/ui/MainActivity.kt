@@ -1,10 +1,13 @@
 package com.joylink.android.ui
 
+import android.animation.ValueAnimator
 import android.os.Bundle
 import android.content.res.Configuration
 import android.view.View
+import android.widget.ImageView
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.os.BundleCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -17,7 +20,11 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.joylink.android.JoyLinkApp
 import com.google.android.material.snackbar.Snackbar
 import com.joylink.android.R
+import com.joylink.android.data.OrderDetails
+import com.joylink.android.data.OrderGame
+import com.joylink.android.data.OrderStatusFilter
 import com.joylink.android.data.RentalEstimate
+import com.joylink.android.data.RentalOrdersRepository
 import com.joylink.android.databinding.ActivityMainBinding
 import kotlinx.coroutines.launch
 
@@ -26,8 +33,11 @@ class MainActivity : AppCompatActivity() {
     val model: JoyLinkViewModel by viewModels { JoyLinkViewModel.Factory }
     internal val rentalOrders get() = (application as JoyLinkApp).rentalOrders
     private var rootTab = R.id.nav_catalog
+    private var tabStates = Bundle()
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+        // Previous versions can have the standalone order detail fragment in the saved back stack.
+        val navigationState = savedInstanceState?.takeIf { it.getBoolean(INLINE_ORDER_NAVIGATION) }
+        super.onCreate(navigationState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
@@ -42,11 +52,12 @@ class MainActivity : AppCompatActivity() {
             // The root owns the safe area; child Material views must not apply it again.
             WindowInsetsCompat.CONSUMED
         }
-        rootTab = savedInstanceState?.getInt("rootTab", R.id.nav_catalog) ?: R.id.nav_catalog
+        rootTab = navigationState?.getInt("rootTab", R.id.nav_catalog) ?: R.id.nav_catalog
+        tabStates = navigationState?.getBundle(TAB_STATES) ?: Bundle()
         binding.bottomNav.selectedItemId = rootTab
         binding.bottomNav.setOnItemSelectedListener { item -> showRoot(item.itemId); true }
         supportFragmentManager.addOnBackStackChangedListener(::updateBottomNavigation)
-        if (savedInstanceState == null) showRoot(rootTab)
+        if (navigationState == null) showRoot(rootTab)
         updateBottomNavigation()
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -63,6 +74,10 @@ class MainActivity : AppCompatActivity() {
                     if(entries.isEmpty()) binding.bottomNav.removeBadge(R.id.nav_wishlist)
                     else binding.bottomNav.getOrCreateBadge(R.id.nav_wishlist).number = entries.size
                 } }
+                launch { model.cartEntries.collect { entries ->
+                    if (entries.isEmpty()) binding.bottomNav.removeBadge(R.id.nav_cart)
+                    else binding.bottomNav.getOrCreateBadge(R.id.nav_cart).number = entries.size
+                } }
             }
         }
     }
@@ -70,34 +85,61 @@ class MainActivity : AppCompatActivity() {
         binding.bottomNav.isVisible = supportFragmentManager.backStackEntryCount == 0
     }
 
-    private fun showRoot(tab: Int) {
-        val tag = when (tab) {
+    private fun rootTag(tab: Int) = when (tab) {
             R.id.nav_wishlist -> "wishlist"
-            R.id.nav_orders -> "orders"
+            R.id.nav_cart -> "cart"
+            R.id.nav_account -> "account"
             else -> "catalog"
-        }
-        supportFragmentManager.popBackStackImmediate(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
+    }
+
+    private fun showRoot(tab: Int, animate: Boolean = true) {
+        val manager = supportFragmentManager
+        if (manager.isStateSaved) return
+        val previousTag = rootTag(rootTab)
+        val tag = rootTag(tab)
+        manager.popBackStackImmediate(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
+        val previous = manager.findFragmentById(R.id.fragment_container)
         rootTab = tab
-        if (supportFragmentManager.findFragmentById(R.id.fragment_container)?.tag == tag) return
+        binding.bottomNav.menu.findItem(tab)?.isChecked = true
+        if (previous?.tag == tag) return
+        if (previous != null && previous.tag == previousTag) {
+            tabStates.putParcelable(previousTag, manager.saveFragmentInstanceState(previous))
+        }
         val fragment = when (tab) {
             R.id.nav_wishlist -> WishlistFragment()
-            R.id.nav_orders -> OrdersFragment()
+            R.id.nav_cart -> CartFragment()
+            R.id.nav_account -> AccountFragment()
             else -> CatalogFragment()
         }
-        supportFragmentManager.beginTransaction().setReorderingAllowed(true)
-            .replace(R.id.fragment_container, fragment, tag)
-            .commit()
+        fragment.setInitialSavedState(BundleCompat.getParcelable(tabStates, tag, Fragment.SavedState::class.java))
+        val transaction = manager.beginTransaction().setReorderingAllowed(true)
+        if (animate && previous != null && ValueAnimator.areAnimatorsEnabled()) {
+            transaction.setCustomAnimations(R.anim.tab_enter, R.anim.tab_exit)
+        }
+        transaction.replace(R.id.fragment_container, fragment, tag).commit()
     }
-    fun openGame(id: String) {
+    fun openGame(id: String, cover: ImageView? = null) {
         if (supportFragmentManager.findFragmentById(R.id.fragment_container) is DetailFragment) return
-        val detail = DetailFragment().apply { arguments = Bundle().apply { putString("gameId", id) } }
-        push(detail, "detail")
+        val source = cover?.takeIf {
+            ValueAnimator.areAnimatorsEnabled() && it.isAttachedToWindow && it.isLaidOut &&
+                it.drawable != null && it.transitionName != null
+        }
+        val detail = DetailFragment().apply {
+            arguments = Bundle().apply {
+                putString("gameId", id)
+                putString(DetailFragment.COVER_TRANSITION, source?.transitionName)
+            }
+        }
+        push(detail, "detail", source)
     }
     internal fun openRental(gameId: String) {
-        push(RentalFragment.forGame(gameId), "rental")
+        val manager = supportFragmentManager
+        if (!manager.isStateSaved && manager.findFragmentByTag(RentalFragment.TAG) == null) {
+            RentalFragment.forGame(gameId).showNow(manager, RentalFragment.TAG)
+        }
     }
-    internal fun openCheckout(gameId: String, gameName: String, estimate: RentalEstimate) {
-        push(CheckoutFragment.start(gameId, gameName, estimate), "checkout")
+    internal fun openCheckout(games: List<OrderGame>, estimate: RentalEstimate, cartEntryKeys: List<String>) {
+        push(CheckoutFragment.start(games, estimate, cartEntryKeys = cartEntryKeys), "checkout")
     }
     internal fun openPendingCheckout() {
         push(CheckoutFragment(), "checkout")
@@ -105,32 +147,68 @@ class MainActivity : AppCompatActivity() {
     internal fun openLogin() {
         push(LoginFragment(), "login")
     }
-    internal fun openShippingAddress() {
-        push(ShippingAddressFragment(), "shipping-address")
+    internal fun openRegistration() {
+        push(AccountFormFragment.forMode(AccountFormFragment.Mode.REGISTER), "registration")
     }
-    internal fun openOrder(orderId: String) {
-        push(OrderDetailFragment.show(orderId), "order-detail")
+    internal fun openProfile() {
+        push(AccountFormFragment.forMode(AccountFormFragment.Mode.PROFILE), "profile")
     }
-    internal fun showOrders() {
-        if (rootTab == R.id.nav_orders) showRoot(rootTab)
-        else binding.bottomNav.selectedItemId = R.id.nav_orders
+    internal fun openPassword() {
+        push(AccountFormFragment.forMode(AccountFormFragment.Mode.PASSWORD), "password")
     }
-    internal fun showCompletedOrder(orderId: String) {
-        showOrders()
-        openOrder(orderId)
+    internal fun openAddressBook() {
+        push(AddressBookFragment(), "address-book")
     }
-    private fun push(fragment: Fragment, tag: String) {
+    internal fun openShippingAddress(addressId: String? = null, selectForCheckout: Boolean = false) {
+        push(ShippingAddressFragment.edit(addressId, selectForCheckout), "shipping-address")
+    }
+    internal fun reopenLoginAfterPasswordChange(username: String) {
+        if (rootTab == R.id.nav_account) showRoot(rootTab)
+        else binding.bottomNav.selectedItemId = R.id.nav_account
+        push(LoginFragment.afterPasswordChange(username), "login")
+    }
+    internal fun openOrders(status: OrderStatusFilter = OrderStatusFilter.ALL) {
+        push(OrdersFragment.show(null, null, null, status), "orders")
+    }
+    internal fun showOrders(
+        orderId: String? = null,
+        confirmedOrder: OrderDetails? = null,
+        ordersOverride: RentalOrdersRepository? = null,
+    ) {
+        showRoot(R.id.nav_account, animate = false)
+        push(OrdersFragment.show(orderId, confirmedOrder, ordersOverride), "orders")
+    }
+    internal fun showCart() {
+        showRoot(R.id.nav_cart)
+    }
+    private fun push(fragment: Fragment, tag: String, sharedCover: View? = null) {
         if (supportFragmentManager.isStateSaved ||
             supportFragmentManager.findFragmentByTag(tag)?.isVisible == true
         ) return
-        supportFragmentManager.beginTransaction().setReorderingAllowed(true)
-            .replace(R.id.fragment_container, fragment, tag)
+        val transaction = supportFragmentManager.beginTransaction().setReorderingAllowed(true)
+        val sharedName = sharedCover?.transitionName
+        if (sharedCover != null && sharedName != null) {
+            transaction.addSharedElement(sharedCover, sharedName)
+        } else if (ValueAnimator.areAnimatorsEnabled()) {
+            transaction.setCustomAnimations(R.anim.page_enter, R.anim.page_exit, R.anim.page_return, R.anim.page_pop_exit)
+        }
+        transaction.replace(R.id.fragment_container, fragment, tag)
             .addToBackStack(tag).commit()
     }
-    fun showCatalog() { binding.bottomNav.selectedItemId = R.id.nav_catalog }
+    fun showCatalog() { showRoot(R.id.nav_catalog) }
     fun editNote(id: String) {
         if(supportFragmentManager.findFragmentByTag("note") == null)
             NoteDialogFragment().apply { arguments = Bundle().apply { putString("gameId", id) } }.show(supportFragmentManager, "note")
     }
-    override fun onSaveInstanceState(outState: Bundle) { outState.putInt("rootTab", rootTab); super.onSaveInstanceState(outState) }
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean(INLINE_ORDER_NAVIGATION, true)
+        outState.putInt("rootTab", rootTab)
+        outState.putBundle(TAB_STATES, tabStates)
+        super.onSaveInstanceState(outState)
+    }
+
+    private companion object {
+        const val TAB_STATES = "tabStates"
+        const val INLINE_ORDER_NAVIGATION = "inlineOrderNavigation"
+    }
 }

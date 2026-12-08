@@ -1,0 +1,9 @@
+<resources>
+    <item name="account_username_input" type="id" />
+    <item name="account_email_input" type="id" />
+    <item name="account_nickname_input" type="id" />
+    <item name="account_password_input" type="id" />
+    <item name="account_current_password_input" type="id" />
+    <item name="account_new_password_input" type="id" />
+    <item name="account_confirm_password_input" type="id" />
+</resources>

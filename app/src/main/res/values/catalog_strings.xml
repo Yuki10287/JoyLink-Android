@@ -1,0 +1,25 @@
+<resources>
+    <string name="catalog_filter">筛选</string>
+    <string name="catalog_filter_count">筛选 · %1$d</string>
+    <string name="catalog_filter_reset">重置</string>
+    <string name="catalog_filter_apply">应用筛选</string>
+    <string name="catalog_filter_stock">库存</string>
+    <string name="catalog_filter_categories">分类</string>
+    <string name="catalog_filter_players">同机人数</string>
+    <string name="catalog_filter_languages">语言</string>
+    <string name="catalog_available">可租</string>
+    <string name="catalog_sold_out">缺货</string>
+    <string name="catalog_player_single">%1$d 人</string>
+    <string name="catalog_player_range">%1$d–%2$d 人</string>
+    <string name="language_simplified_chinese">简体中文</string>
+    <string name="language_traditional_chinese">繁体中文</string>
+    <string name="catalog_sort">排序</string>
+    <string name="catalog_sort_default">默认顺序</string>
+    <string name="catalog_sort_rent_asc">日租从低到高</string>
+    <string name="catalog_sort_rent_desc">日租从高到低</string>
+    <string name="catalog_sort_deposit_asc">押金从低到高</string>
+    <string name="catalog_sort_deposit_desc">押金从高到低</string>
+    <string name="catalog_add_game">将 %1$s 加入购物车</string>
+    <string name="catalog_game_in_cart">%1$s 已加入，查看购物车</string>
+    <string name="catalog_game_sold_out">%1$s 暂无库存</string>
+</resources>

@@ -1,0 +1,28 @@
+<resources>
+    <string name="cart_title">购物车</string>
+    <string name="add_to_cart">加入购物车</string>
+    <string name="open_cart">查看购物车</string>
+    <string name="rent_now">立即租赁</string>
+    <string name="cart_empty">购物车还是空的</string>
+    <string name="cart_selected">已选 %1$d 张</string>
+    <string name="cart_rental_days">统一租期</string>
+    <string name="cart_fee_components">租金 ¥%1$s · 押金 ¥%2$s</string>
+    <string name="cart_estimated_total">预估 ¥%1$s</string>
+    <string name="cart_select_item">选择%1$s</string>
+    <string name="cart_remove_item">移除%1$s</string>
+    <string name="cart_game_missing">已下架</string>
+    <string name="cart_selection_unavailable">所选卡带暂不可租，请返回购物车重新选择</string>
+    <string name="checkout_cart_terms">%1$d 张卡带 · 租期 %2$d 天</string>
+    <string name="checkout_more_cartridges">+%1$d</string>
+    <string name="checkout_cartridge_without_title">卡带 %1$s</string>
+    <string name="checkout_change_address">更换</string>
+    <string name="checkout_choose_address">选择收货地址</string>
+    <string name="checkout_address_contact">%1$s　%2$s</string>
+    <string name="checkout_address_default">默认 · %1$s</string>
+    <string name="checkout_login_continue">登录并继续</string>
+    <string name="wishlist_add_to_cart">加购</string>
+    <string name="wishlist_view_cart">已加购</string>
+    <string name="wishlist_unavailable">暂不可租</string>
+    <string name="wishlist_game_unavailable">%1$s 暂不可租</string>
+    <string name="wishlist_edit_game_note">编辑 %1$s 的备注</string>
+</resources>

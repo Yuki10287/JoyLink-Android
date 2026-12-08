@@ -1,24 +1,35 @@
 package com.joylink.android
 
 import android.content.Context
+import android.content.SharedPreferences
+import android.view.View
+import android.widget.CompoundButton
 import android.widget.TextView
+import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.withId
+import androidx.test.espresso.matcher.ViewMatchers.withSubstring
+import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.joylink.android.data.AddressDraft
 import com.joylink.android.data.CheckoutRequest
+import com.joylink.android.data.Game
 import com.joylink.android.data.OrderAction
+import com.joylink.android.data.OrderGame
 import com.joylink.android.data.RentalApi
 import com.joylink.android.data.RentalApiException
+import com.joylink.android.data.RentalCart
 import com.joylink.android.data.RentalEstimate
 import com.joylink.android.data.RentalOrdersRepository
+import com.joylink.android.data.Registration
 import com.joylink.android.data.normalizeReturnTracking
 import com.joylink.android.ui.CheckoutFragment
 import com.joylink.android.ui.MainActivity
-import com.joylink.android.ui.OrderDetailFragment
+import com.joylink.android.ui.OrdersFragment
 import com.joylink.android.ui.ShippingAddressFragment
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
@@ -48,29 +59,182 @@ class RentalOrdersContractTest {
     }
 
     @Test
-    fun submittingCheckoutOpensTheCreatedOrder() {
+    fun registersUpdatesProfileAndClearsTheSessionOnlyAfterChangingThePassword() = runBlocking {
+        val fixture = RentalHttpFixture()
+        val repository = repository(fixture)
+        val profile = JSONObject().put("id", "9").put("username", "test_customer")
+            .put("nickname", "测试用户").put("email", "user@example.test").put("role", "CUSTOMER")
+        fixture.expect("GET", "/api/auth/csrf") {
+            succeed(JSONObject.NULL, cookies = listOf("XSRF-TOKEN=csrf-register; Path=/api; Secure"))
+        }
+        fixture.expect("POST", "/api/auth/register") { request ->
+            assertEquals("csrf-register", request.headers["X-XSRF-TOKEN"])
+            assertEquals("test_customer", request.body.getString("username"))
+            assertEquals("user@example.test", request.body.getString("email"))
+            assertFalse(request.body.has("nickname"))
+            succeed(profile, status = 201)
+        }
+        fixture.expectLogin()
+        fixture.expect("GET", "/api/account") { succeed(profile) }
+        fixture.expect("PUT", "/api/account/profile") { request ->
+            assertEquals("新昵称", request.body.getString("nickname"))
+            assertEquals("new@example.test", request.body.getString("email"))
+            assertOrderWrite(request)
+            succeed(JSONObject(profile.toString()).put("nickname", "新昵称").put("email", "new@example.test"))
+        }
+        fixture.expect("PUT", "/api/account/password") { fail(400, "CURRENT_PASSWORD_INCORRECT") }
+        fixture.expect("PUT", "/api/account/password") { request ->
+            assertEquals("fixture-password", request.body.getString("currentPassword"))
+            assertEquals("changed-password", request.body.getString("newPassword"))
+            assertOrderWrite(request)
+            succeed(JSONObject.NULL)
+        }
+        val registered = repository.register(Registration("test_customer", "fixture-password", "user@example.test", ""))
+        assertEquals("test_customer", registered.username)
+        assertNull(repository.state.value.customer)
+        repository.signIn("test_customer", "fixture-password")
+        assertEquals("user@example.test", repository.refreshProfile("9").email)
+        repository.updateProfile("9", "新昵称", "new@example.test")
+        assertEquals("新昵称", repository.state.value.customer?.name)
+        val rejected = runCatching { repository.changePassword("9", "wrong", "changed-password") }.exceptionOrNull()
+        assertEquals("CURRENT_PASSWORD_INCORRECT", (rejected as RentalApiException).code)
+        assertEquals("9", repository.state.value.customer?.id)
+        repository.changePassword("9", "fixture-password", "changed-password")
+        assertNull(repository.state.value.customer)
+        fixture.assertConsumed()
+    }
+
+    @Test
+    fun managesAddressesThroughTheAccountEndpoints() = runBlocking {
+        val fixture = RentalHttpFixture()
+        val repository = repository(fixture)
+        val edited = address().put("addressText", "新地址")
+        val nonDefault = JSONObject(edited.toString()).put("isDefault", false)
+        fixture.expectLogin()
+        fixture.expect("GET", "/api/account/addresses") { succeed(JSONArray()) }
+        fixture.expect("POST", "/api/account/addresses") { request ->
+            assertTrue(request.body.getBoolean("isDefault"))
+            succeed(address(), status = 201)
+        }
+        fixture.expect("GET", "/api/account/addresses/41") { succeed(address()) }
+        fixture.expect("PUT", "/api/account/addresses/41") { request ->
+            assertEquals("新地址", request.body.getString("addressText"))
+            assertTrue(request.body.getBoolean("isDefault"))
+            succeed(edited)
+        }
+        fixture.expect("GET", "/api/account/addresses/41") { succeed(edited) }
+        fixture.expect("PUT", "/api/account/addresses/41") { request ->
+            assertFalse(request.body.getBoolean("isDefault"))
+            assertEquals("新地址", request.body.getString("addressText"))
+            succeed(nonDefault)
+        }
+        fixture.expect("PUT", "/api/account/addresses/41/default") { request ->
+            assertEquals(0, request.body.length())
+            assertOrderWrite(request)
+            succeed(edited)
+        }
+        fixture.expect("DELETE", "/api/account/addresses/41") { request ->
+            assertOrderWrite(request)
+            succeed(JSONObject.NULL)
+        }
+        repository.signIn("test_customer", "fixture-password")
+        val draft = AddressDraft("测试用户", "13800000000", "测试地址", true)
+        assertTrue(repository.addAddress("9", draft).isDefault)
+        assertEquals("测试地址", repository.address("9", "41").address)
+        assertEquals("新地址", repository.updateAddress("9", "41", draft.copy(address = "新地址")).address)
+        assertFalse(repository.changeDefaultAddress("9", "41", false).isDefault)
+        assertTrue(repository.changeDefaultAddress("9", "41", true).isDefault)
+        repository.deleteAddress("9", "41")
+        fixture.assertConsumed()
+    }
+
+    @Test
+    fun orderShortcutsFilterAllPagesOnTheServer() {
         val fixture = RentalHttpFixture()
         val repository = repository(fixture)
         fixture.expectLogin()
-        fixture.expect("GET", "/api/account/addresses") { succeed(JSONArray().put(address())) }
+        fun row(id: Int, status: String) = order().put("id", id.toString()).put("status", status).put("games", games())
+        fun page(number: Int, total: Int, entries: List<JSONObject>) =
+            succeed(JSONObject().put("page", number).put("total", total).put("list", JSONArray(entries)))
+
+        val completed = row(51, "COMPLETED")
+        fixture.expect("GET", "/api/orders?page=1&pageSize=20") { page(1, 1, listOf(completed)) }
+        fixture.expect("GET", "/api/orders?page=1&pageSize=20&status=PENDING_PAYMENT") {
+            page(1, 21, (100 downTo 81).map { row(it, "PENDING_PAYMENT") })
+        }
+        fixture.expect("GET", "/api/orders?page=2&pageSize=20&status=PENDING_PAYMENT") {
+            page(2, 21, listOf(row(80, "PENDING_PAYMENT")))
+        }
+        fixture.expect("GET", "/api/orders?page=1&pageSize=20&status=SHIPPED") {
+            page(1, 1, listOf(row(70, "SHIPPED")))
+        }
+        fixture.expect("GET", "/api/orders?page=1&pageSize=20&status=SHIPPED&overdue=true") {
+            page(1, 0, emptyList())
+        }
+        fixture.expect("GET", "/api/orders?page=1&pageSize=20&status=COMPLETED") {
+            page(1, 1, listOf(completed))
+        }
+        runBlocking { repository.signIn("test_customer", "fixture-password") }
+
+        fun waitForList(count: Int, statusLabel: Int) {
+            waitForUi("订单分类显示 $count 条订单") { root ->
+                root.findViewById<RecyclerView>(R.id.orders_list)?.adapter?.itemCount == count &&
+                    root.findViewById<TextView>(R.id.order_row_status)?.text?.toString() == root.resources.getString(statusLabel)
+            }
+        }
+
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { it.showOrders(ordersOverride = repository) }
+            waitForList(1, R.string.order_status_completed)
+            onView(withId(R.id.order_shortcut_payment)).perform(click())
+            waitForList(20, R.string.order_status_payment)
+            onView(withId(R.id.orders_more_button)).perform(click())
+            waitForList(21, R.string.order_status_payment)
+            onView(withId(R.id.order_shortcut_receipt)).perform(click())
+            waitForList(1, R.string.order_status_shipped)
+            onView(withId(R.id.orders_filter_overdue)).perform(click())
+            waitForUi("逾期筛选显示空状态，并保留待收货分类") { root ->
+                root.findViewById<View>(R.id.order_shortcut_receipt)?.isSelected == true &&
+                    root.findViewById<CompoundButton>(R.id.orders_filter_overdue)?.isChecked == true &&
+                    root.findViewById<TextView>(R.id.orders_message)?.text?.toString() ==
+                    root.resources.getString(R.string.orders_filter_empty)
+            }
+            onView(withId(R.id.orders_filter_completed)).perform(click())
+            waitForList(1, R.string.order_status_completed)
+        }
+        fixture.assertConsumed()
+    }
+
+    @Test
+    fun choosingAnAddressAndSubmittingCheckoutExpandsTheCreatedOrder() {
+        val fixture = RentalHttpFixture()
+        val repository = repository(fixture)
+        fixture.expectLogin()
+        fixture.expect("GET", "/api/account/addresses") {
+            succeed(JSONArray().put(address()).put(address().put("id", "42").put("addressText", "另一个测试地址").put("isDefault", false)))
+        }
         var key = ""
         fixture.expect("PUT", "/api/checkout-confirmations/") { request ->
             key = request.path.substringAfterLast('/')
-            assertCheckout(request.body)
+            assertCheckout(request.body, addressId = "42")
             succeed(confirmation(key, request.body, null))
         }
         fixture.expect("POST", "/api/orders") { request ->
             assertEquals(key, request.body.getString("confirmationKey"))
-            assertCheckout(request.body.getJSONObject("content"))
+            assertCheckout(request.body.getJSONObject("content"), addressId = "42")
             assertOrderWrite(request)
             succeed(order())
+        }
+        fixture.expect("GET", "/api/orders?page=1&pageSize=20") {
+            succeed(JSONObject().put("page", 1).put("total", 1)
+                .put("list", JSONArray().put(order().put("games", games()))))
         }
         runBlocking { repository.signIn("test_customer", "fixture-password") }
 
         val estimate = requireNotNull(RentalEstimate.calculate("3.00", "40.00", 7))
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
-                val checkout = CheckoutFragment.start("1", "测试卡带", estimate, repository)
+                val checkout = CheckoutFragment.start(listOf(OrderGame("1", "测试卡带", "/media/games/1.jpg")), estimate, repository)
                 activity.supportFragmentManager.beginTransaction().setReorderingAllowed(true)
                     .replace(R.id.fragment_container, checkout, "checkout")
                     .addToBackStack("checkout").commit()
@@ -79,18 +243,26 @@ class RentalOrdersContractTest {
                 val action = root.findViewById<TextView>(R.id.checkout_action)
                 action != null && action.isEnabled && action.text == root.resources.getString(R.string.checkout_submit)
             }
+            onView(withId(R.id.checkout_selected_address)).check(matches(withText("测试地址")))
+            onView(withId(R.id.checkout_change_address)).perform(click())
+            screenshot("15-checkout-address-sheet")
+            onView(withSubstring("另一个测试地址")).perform(click())
+            onView(withId(R.id.checkout_selected_address)).check(matches(withText("另一个测试地址")))
+            screenshot("16-checkout-confirm")
             onView(withId(R.id.checkout_action)).perform(click())
-            waitForUi("打开刚提交的订单详情") { root ->
+            waitForUi("刚提交的订单原位展开并确认") { root ->
                 val title = root.findViewById<TextView>(R.id.order_screen_title)
-                title?.text == root.resources.getString(R.string.order_details_title)
+                title?.text == root.resources.getString(R.string.orders_title) &&
+                    root.findViewById<android.view.View>(R.id.order_detail_content)?.isShown == true &&
+                    repository.state.value.attempt == null
             }
             scenario.onActivity { activity ->
                 val detail = activity.supportFragmentManager.findFragmentById(R.id.fragment_container)
-                assertTrue(detail is OrderDetailFragment)
+                assertTrue(detail is OrdersFragment)
                 assertEquals("72", detail?.arguments?.getString("orderId"))
             }
         }
-        assertEquals("72", repository.state.value.attempt?.orderId)
+        assertNull(repository.state.value.attempt)
         fixture.assertConsumed()
     }
 
@@ -105,7 +277,7 @@ class RentalOrdersContractTest {
         val estimate = requireNotNull(RentalEstimate.calculate("3.00", "40.00", 7))
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
-                val checkout = CheckoutFragment.start("1", "测试卡带", estimate, repository)
+                val checkout = CheckoutFragment.start(listOf(OrderGame("1", "测试卡带", null)), estimate, repository)
                 activity.supportFragmentManager.beginTransaction().setReorderingAllowed(true)
                     .replace(R.id.fragment_container, checkout, "checkout")
                     .addToBackStack("checkout").commit()
@@ -181,7 +353,7 @@ class RentalOrdersContractTest {
         repository.signIn("test_customer", "fixture-password")
         assertEquals("9", repository.state.value.customer?.id)
         val selected = repository.addAddress("9", AddressDraft("测试用户", "13800000000", "测试地址"))
-        val submitted = repository.placeOrder("9", CheckoutRequest("1", 7, selected.id), "测试卡带")
+        val submitted = repository.placeOrder("9", CheckoutRequest(listOf("1"), 7, selected.id), "测试卡带")
         assertEquals("72", submitted.summary.id)
         assertEquals("61.00", submitted.summary.total)
         assertEquals("72", repository.state.value.attempt?.orderId)
@@ -213,42 +385,80 @@ class RentalOrdersContractTest {
     }
 
     @Test
-    fun retrievesTheExistingOrderAfterTheCreateResponseIsLostAndTheAppRestarts() = runBlocking {
+    fun recoversACartOrderAfterTheResponseIsLostAndRemovesOnlyItsOriginalEntries() = runBlocking {
         val preferencesName = "rental-order-recovery-${UUID.randomUUID()}"
+        val cartPreferences = preferences("rental-cart-recovery-${UUID.randomUUID()}")
+        val cart = RentalCart(cartPreferences)
+        val gameIds = listOf("1", "4")
+        for (id in gameIds + "5") cart.add(cartGame(id))
+        cart.select(cart.entries.value.last().key, false)
+        val entryKeys = cart.entries.value.filter { it.selected }.map { it.key }
         val first = RentalHttpFixture()
-        val original = repository(first, preferencesName)
+        val original = repository(first, preferencesName, cart)
         var key = ""
         first.expectLogin()
         first.expect("PUT", "/api/checkout-confirmations/") { request ->
             key = request.path.substringAfterLast('/')
-            assertCheckout(request.body)
+            assertCheckout(request.body, gameIds)
             succeed(confirmation(key, request.body, null))
         }
         first.expect("POST", "/api/orders") { request ->
             assertEquals(key, request.body.getString("confirmationKey"))
+            assertCheckout(request.body.getJSONObject("content"), gameIds)
             throw IOException("Fixture loses the response after committing the order")
         }
 
         original.signIn("test_customer", "fixture-password")
         val failure = runCatching {
-            original.placeOrder("9", CheckoutRequest("1", 7, "41"), "测试卡带")
+            original.placeOrder("9", CheckoutRequest(gameIds, 7, "41"), "两张测试卡带", entryKeys)
         }.exceptionOrNull()
         assertTrue(failure is IOException)
         assertEquals(key, original.state.value.attempt?.key)
+        assertEquals(listOf("1", "4", "5"), cart.entries.value.map { it.gameId })
         first.assertConsumed()
 
         val restarted = RentalHttpFixture()
-        val recovered = repository(restarted, preferencesName)
+        val reopenedCart = RentalCart(cartPreferences)
+        assertEquals(cart.entries.value, reopenedCart.entries.value)
+        reopenedCart.remove(listOf(entryKeys.first()))
+        reopenedCart.add(cartGame("1"))
+        reopenedCart.add(cartGame("1"))
+        val recovered = repository(restarted, preferencesName, reopenedCart)
         restarted.expectLogin()
         restarted.expect("PUT", "/api/checkout-confirmations/$key") { request ->
-            assertCheckout(request.body)
+            assertCheckout(request.body, gameIds)
             succeed(confirmation(key, request.body, "72"))
         }
-        restarted.expect("GET", "/api/orders/72") { succeed(order()) }
+        restarted.expect("GET", "/api/orders/72") {
+            succeed(order().put("items", games().put(JSONObject().put("gameId", "4").put("gameName", "另一张卡带"))))
+        }
         recovered.signIn("test_customer", "fixture-password")
         assertEquals(key, recovered.state.value.attempt?.key)
-        assertEquals("72", recovered.resumeOrder("9").summary.id)
+        val completed = recovered.resumeOrder("9")
+        assertEquals("72", completed.summary.id)
+        assertEquals(gameIds, completed.summary.games.map { it.id })
+        assertEquals(listOf("5", "1"), reopenedCart.entries.value.map { it.gameId })
+        recovered.acknowledgeOrder("9", "72")
+        assertEquals(reopenedCart.entries.value, RentalCart(cartPreferences).entries.value)
         restarted.assertConsumed()
+    }
+
+    @Test
+    fun readsThePreviousVersionsSingleGameCheckout() = runBlocking {
+        val name = "rental-legacy-${UUID.randomUUID()}"
+        val key = UUID.randomUUID().toString()
+        val previous = JSONObject().put("key", key).put("gameId", "1").put("days", 7)
+            .put("addressId", "41").put("gameName", "测试卡带")
+        assertTrue(preferences(name).edit().putString("9", previous.toString()).commit())
+        val fixture = RentalHttpFixture()
+        fixture.expectLogin()
+        val repository = repository(fixture, name)
+        repository.signIn("test_customer", "fixture-password")
+        val attempt = repository.state.value.attempt
+        assertEquals(key, attempt?.key)
+        assertEquals(CheckoutRequest(listOf("1"), 7, "41"), attempt?.request)
+        assertTrue(attempt?.cartEntryKeys.orEmpty().isEmpty())
+        fixture.assertConsumed()
     }
 
     @Test
@@ -277,7 +487,7 @@ class RentalOrdersContractTest {
         }
         repository.signIn("test_customer", "fixture-password")
         val failure = runCatching {
-            repository.placeOrder("9", CheckoutRequest("1", 7, "41"), "测试卡带")
+            repository.placeOrder("9", CheckoutRequest(listOf("1"), 7, "41"), "测试卡带")
         }.exceptionOrNull()
         assertNotNull(failure)
         assertEquals("INSUFFICIENT_STOCK", (failure as RentalApiException).code)
@@ -382,21 +592,27 @@ class RentalOrdersContractTest {
     private fun repository(
         fixture: RentalHttpFixture,
         preferencesName: String = "rental-order-test-${UUID.randomUUID()}",
-    ): RentalOrdersRepository {
+        cart: RentalCart? = null,
+    ) = RentalOrdersRepository(preferences(preferencesName), RentalApi(fixture::connect), cart)
+
+    private fun preferences(name: String): SharedPreferences {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        temporaryPreferences.add(preferencesName)
-        return RentalOrdersRepository(
-            context.getSharedPreferences(preferencesName, Context.MODE_PRIVATE),
-            RentalApi(fixture::connect),
-        )
+        temporaryPreferences.add(name)
+        return context.getSharedPreferences(name, Context.MODE_PRIVATE)
     }
 
-    private fun assertCheckout(body: JSONObject) {
-        assertEquals("1", body.getJSONArray("gameIds").getString(0))
-        assertEquals(1, body.getJSONArray("gameIds").length())
+    private fun assertCheckout(body: JSONObject, gameIds: List<String> = listOf("1"), addressId: String = "41") {
+        val ids = body.getJSONArray("gameIds")
+        assertEquals(gameIds, List(ids.length()) { ids.getString(it) })
         assertEquals(7, body.getInt("rentalDays"))
-        assertEquals("41", body.getString("addressId"))
+        assertEquals(addressId, body.getString("addressId"))
     }
+
+    private fun cartGame(id: String) = Game(
+        id = id, name = "测试卡带 $id", description = "", categoryName = "冒险", coverUrl = "",
+        minPlayers = 1, maxPlayers = 1, languages = "zh-CN", dailyRent = "3.00", deposit = "40.00",
+        availableStock = 1, catalogOrder = 0, savedAt = 0,
+    )
 
     private fun address() = JSONObject()
         .put("id", "41").put("recipientName", "测试用户").put("phone", "13800000000")
@@ -416,17 +632,17 @@ class RentalOrdersContractTest {
         JSONObject().put("confirmationKey", key).put("content", content).put("orderId", orderId ?: JSONObject.NULL)
 }
 
-private data class RecordedRequest(val path: String, val headers: Map<String, String>, val body: JSONObject)
+internal data class RecordedRequest(val path: String, val headers: Map<String, String>, val body: JSONObject)
 
-private data class FixtureResponse(val status: Int, val payload: JSONObject, val cookies: List<String>)
+internal data class FixtureResponse(val status: Int, val payload: JSONObject, val cookies: List<String>)
 
-private fun succeed(data: Any, status: Int = 200, cookies: List<String> = emptyList()) =
+internal fun succeed(data: Any, status: Int = 200, cookies: List<String> = emptyList()) =
     FixtureResponse(status, JSONObject().put("code", "SUCCESS").put("data", data), cookies)
 
 private fun fail(status: Int, code: String) =
     FixtureResponse(status, JSONObject().put("code", code).put("data", JSONObject.NULL), emptyList())
 
-private class RentalHttpFixture {
+internal class RentalHttpFixture {
     private data class ExpectedRequest(
         val method: String,
         val path: String,

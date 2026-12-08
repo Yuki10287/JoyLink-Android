@@ -1,0 +1,37 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:baselineAligned="false"
+    android:orientation="horizontal">
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/order_shortcut_payment"
+        style="@style/Widget.JoyLink.OrderShortcut"
+        android:text="@string/orders_filter_payment"
+        app:icon="@drawable/ic_order_wallet" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/order_shortcut_shipment"
+        style="@style/Widget.JoyLink.OrderShortcut"
+        android:text="@string/order_status_shipment"
+        app:icon="@drawable/ic_order_package" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/order_shortcut_receipt"
+        style="@style/Widget.JoyLink.OrderShortcut"
+        android:text="@string/orders_filter_receipt"
+        app:icon="@drawable/ic_order_truck" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/order_shortcut_send_back"
+        style="@style/Widget.JoyLink.OrderShortcut"
+        android:text="@string/orders_filter_send_back"
+        app:icon="@drawable/ic_order_game" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/order_shortcut_returning"
+        style="@style/Widget.JoyLink.OrderShortcut"
+        android:text="@string/order_status_returning"
+        app:icon="@drawable/ic_order_return" />
+</LinearLayout>

@@ -1,0 +1,26 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clickable="true"
+    android:focusable="false"
+    android:gravity="center_horizontal"
+    android:importantForAccessibility="no"
+    android:orientation="vertical"
+    android:paddingHorizontal="4dp"
+    android:paddingVertical="8dp">
+
+    <include
+        android:id="@+id/cartridge_art"
+        layout="@layout/view_order_cartridge_art"
+        android:layout_width="108dp"
+        android:layout_height="106dp" />
+
+    <TextView
+        android:id="@id/cartridge_name"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:gravity="center"
+        android:textAppearance="@style/Text.JoyLink.Body"
+        android:textSize="14sp" />
+</LinearLayout>

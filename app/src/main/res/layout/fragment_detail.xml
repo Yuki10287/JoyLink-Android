@@ -39,6 +39,7 @@
     </LinearLayout>
 
     <androidx.core.widget.NestedScrollView
+        android:id="@+id/detail_scroll"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
@@ -69,58 +70,53 @@
                 android:visibility="gone">
 
                 <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.JoyLink.OrderCard"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
+                    android:layout_height="210dp"
+                    app:cardBackgroundColor="@color/soft"
+                    app:cardElevation="0dp"
+                    app:shapeAppearanceOverlay="@style/Shape.JoyLink.Cover"
+                    app:strokeWidth="0dp">
 
-                    <LinearLayout
+                    <com.google.android.material.imageview.ShapeableImageView
+                        android:id="@+id/cover"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="14dp">
-
-                        <com.google.android.material.imageview.ShapeableImageView
-                            android:id="@+id/cover"
-                            android:layout_width="102dp"
-                            android:layout_height="136dp"
-                            android:importantForAccessibility="no"
-                            android:scaleType="centerCrop"
-                            android:src="@drawable/ic_placeholder"
-                            app:shapeAppearanceOverlay="@style/Shape.JoyLink.Thumbnail" />
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="14dp"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:id="@+id/name"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:accessibilityHeading="true"
-                                android:textAppearance="@style/Text.JoyLink.Title"
-                                android:textSize="22sp" />
-
-                            <TextView
-                                android:id="@+id/tags"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="7dp"
-                                android:lineSpacingExtra="2dp"
-                                android:textAppearance="@style/Text.JoyLink.Muted" />
-
-                            <TextView
-                                android:id="@+id/stock"
-                                style="@style/Widget.JoyLink.OrderStatus"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="9dp" />
-                        </LinearLayout>
-                    </LinearLayout>
+                        android:layout_height="match_parent"
+                        android:importantForAccessibility="no"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_placeholder"
+                        app:shapeAppearanceOverlay="@style/Shape.JoyLink.Cover" />
                 </com.google.android.material.card.MaterialCardView>
+
+                <TextView
+                    android:id="@+id/name"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:accessibilityHeading="true"
+                    android:textAppearance="@style/Text.JoyLink.Title" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tags"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1"
+                        android:textAppearance="@style/Text.JoyLink.Muted"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/stock"
+                        style="@style/Widget.JoyLink.OrderStatus"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                </LinearLayout>
 
                 <TextView
                     android:id="@+id/local_only"
@@ -129,6 +125,40 @@
                     android:layout_marginTop="10dp"
                     android:text="@string/offline_detail"
                     android:textAppearance="@style/Text.JoyLink.Muted"
+                    android:visibility="gone" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginTop="18dp"
+                    android:background="@color/line" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:accessibilityHeading="true"
+                    android:text="@string/about_game"
+                    android:textAppearance="@style/Text.JoyLink.Section" />
+
+                <TextView
+                    android:id="@+id/description"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:ellipsize="end"
+                    android:lineSpacingExtra="5dp"
+                    android:maxLines="4"
+                    android:textAppearance="@style/Text.JoyLink.Body"
+                    android:textColor="@color/muted" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/toggle_description"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:text="@string/detail_expand_description"
                     android:visibility="gone" />
 
                 <LinearLayout
@@ -171,28 +201,12 @@
                 </LinearLayout>
 
                 <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="22dp"
-                    android:accessibilityHeading="true"
-                    android:text="@string/about_game"
-                    android:textAppearance="@style/Text.JoyLink.Section" />
-
-                <TextView
-                    android:id="@+id/description"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:lineSpacingExtra="5dp"
-                    android:textAppearance="@style/Text.JoyLink.Body"
-                    android:textColor="@color/muted" />
-
-                <TextView
                     android:id="@+id/data_time"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
-                    android:textAppearance="@style/Text.JoyLink.Muted" />
+                    android:textAppearance="@style/Text.JoyLink.Muted"
+                    android:visibility="gone" />
             </LinearLayout>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
@@ -202,20 +216,21 @@
         style="@style/Widget.JoyLink.ActionBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
+        android:orientation="vertical"
         android:visibility="gone">
 
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="18dp"
-            android:orientation="vertical">
+            android:layout_marginBottom="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
             <TextView
                 android:id="@+id/price"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginEnd="10dp"
                 android:textAppearance="@style/Text.JoyLink.Price"
                 android:textSize="19sp" />
 
@@ -226,12 +241,30 @@
                 android:textAppearance="@style/Text.JoyLink.Muted" />
         </LinearLayout>
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/rent"
-            style="@style/Widget.JoyLink.PrimaryButton"
-            android:layout_width="0dp"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/rental_title" />
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/rent"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginEnd="10dp"
+                android:minHeight="52dp"
+                android:text="@string/rent_now"
+                android:textSize="15sp"
+                app:cornerRadius="12dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/add_to_cart"
+                style="@style/Widget.JoyLink.PrimaryButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1.2"
+                android:text="@string/add_to_cart" />
+        </LinearLayout>
     </LinearLayout>
 </LinearLayout>

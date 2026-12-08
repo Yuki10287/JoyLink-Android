@@ -38,4 +38,4 @@ data class WishlistEntry(
 @Entity(tableName = "catalog_metadata")
 data class CatalogMetadata(@PrimaryKey val key: String = "catalog", val updatedAt: Long)
 
-data class GameCard(val game: Game, val favorite: Boolean)
+data class GameCard(val game: Game, val favorite: Boolean, val inCart: Boolean)

@@ -79,6 +79,79 @@
         <item name="checkedIconVisible">false</item>
         <item name="android:textColor">@color/navigation_text</item>
     </style>
+    <style name="Widget.JoyLink.CatalogControl" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:textSize">13sp</item>
+        <item name="cornerRadius">12dp</item>
+        <item name="iconSize">18dp</item>
+        <item name="iconPadding">5dp</item>
+        <item name="strokeColor">@color/line</item>
+    </style>
+    <style name="Widget.JoyLink.FilterHeading" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">12dp</item>
+        <item name="android:accessibilityHeading">true</item>
+        <item name="android:textAppearance">@style/Text.JoyLink.Section</item>
+    </style>
+    <style name="Widget.JoyLink.FilterGroup" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="chipSpacingHorizontal">6dp</item>
+    </style>
+    <style name="Widget.JoyLink.FormField" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="boxBackgroundColor">@color/surface</item>
+        <item name="boxCornerRadiusBottomEnd">12dp</item>
+        <item name="boxCornerRadiusBottomStart">12dp</item>
+        <item name="boxCornerRadiusTopEnd">12dp</item>
+        <item name="boxCornerRadiusTopStart">12dp</item>
+    </style>
+    <style name="Widget.JoyLink.OrderShortcut" parent="Widget.Material3.Button.TextButton.Icon">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">66dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingStart">1dp</item>
+        <item name="android:paddingEnd">1dp</item>
+        <item name="android:paddingTop">7dp</item>
+        <item name="android:paddingBottom">7dp</item>
+        <item name="android:insetLeft">0dp</item>
+        <item name="android:insetRight">0dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/order_shortcut_tint</item>
+        <item name="backgroundTint">@color/order_shortcut_background</item>
+        <item name="iconSize">24dp</item>
+        <item name="iconPadding">5dp</item>
+        <item name="iconGravity">textTop</item>
+        <item name="iconTint">@color/order_shortcut_tint</item>
+        <item name="cornerRadius">12dp</item>
+    </style>
+    <style name="Widget.JoyLink.AccountAction" parent="Widget.Material3.Button.TextButton.Icon">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:paddingHorizontal">16dp</item>
+        <item name="android:gravity">start|center_vertical</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textSize">15sp</item>
+        <item name="iconGravity">start</item>
+        <item name="iconPadding">12dp</item>
+        <item name="iconSize">21dp</item>
+        <item name="iconTint">@color/accent</item>
+        <item name="android:drawableEnd">@drawable/ic_chevron</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+    </style>
+    <style name="Widget.JoyLink.AccountDivider" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">1dp</item>
+        <item name="android:layout_marginHorizontal">16dp</item>
+        <item name="android:background">@color/line</item>
+    </style>
     <style name="Widget.JoyLink.StepButton" parent="Widget.Material3.Button.OutlinedButton">
         <item name="android:minWidth">48dp</item>
         <item name="android:minHeight">48dp</item>

@@ -1,0 +1,98 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingBottom="10dp"
+    android:visibility="gone">
+
+    <TextView
+        android:id="@+id/order_detail_message"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:accessibilityLiveRegion="polite"
+        android:textAppearance="@style/Text.JoyLink.Muted"
+        android:visibility="gone" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/order_detail_retry"
+        style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:text="@string/orders_retry"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/order_detail_content"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/line" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:accessibilityHeading="true"
+            android:text="@string/order_fees_title"
+            android:textAppearance="@style/Text.JoyLink.Section" />
+
+        <include android:id="@+id/order_detail_rent" layout="@layout/view_order_fact" />
+        <include android:id="@+id/order_detail_deposit" layout="@layout/view_order_fact" />
+        <include android:id="@+id/order_detail_total" layout="@layout/view_order_fact" />
+        <include android:id="@+id/order_detail_refund" layout="@layout/view_order_fact" />
+        <include android:id="@+id/order_detail_payment_due" layout="@layout/view_order_fact" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:accessibilityHeading="true"
+            android:text="@string/order_delivery_title"
+            android:textAppearance="@style/Text.JoyLink.Section" />
+
+        <TextView
+            android:id="@+id/order_detail_delivery"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textAppearance="@style/Text.JoyLink.Body" />
+
+        <include android:id="@+id/order_detail_shipped" layout="@layout/view_order_fact" />
+        <include android:id="@+id/order_detail_return_due" layout="@layout/view_order_fact" />
+        <include android:id="@+id/order_detail_return_tracking" layout="@layout/view_order_fact" />
+
+        <LinearLayout
+            android:id="@+id/order_detail_actions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="end|center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/order_detail_cancel"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="@string/order_action_cancel"
+                android:textColor="@color/muted"
+                android:visibility="gone" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/order_detail_primary"
+                style="@style/Widget.JoyLink.PrimaryButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:visibility="gone" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

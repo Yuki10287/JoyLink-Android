@@ -3,15 +3,65 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:paddingHorizontal="20dp"
-    android:paddingTop="14dp">
+    android:paddingHorizontal="20dp">
 
-    <TextView
+    <include android:id="@+id/header" layout="@layout/view_order_header" />
+
+    <LinearLayout
+        android:id="@+id/orders_filters"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:accessibilityHeading="true"
-        android:text="@string/orders_title"
-        android:textAppearance="@style/Text.JoyLink.Title" />
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <include
+            android:id="@+id/orders_shortcuts"
+            layout="@layout/view_order_shortcuts" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="7dp"
+            android:layout_marginBottom="4dp"
+            android:background="@color/line"
+            android:importantForAccessibility="no" />
+
+        <com.google.android.material.chip.ChipGroup
+            style="@style/Widget.JoyLink.FilterGroup">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/orders_filter_all"
+                style="@style/Widget.JoyLink.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/orders_filter_all"
+                app:ensureMinTouchTargetSize="true" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/orders_filter_completed"
+                style="@style/Widget.JoyLink.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/order_status_completed"
+                app:ensureMinTouchTargetSize="true" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/orders_filter_cancelled"
+                style="@style/Widget.JoyLink.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/order_status_cancelled"
+                app:ensureMinTouchTargetSize="true" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/orders_filter_overdue"
+                style="@style/Widget.JoyLink.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/orders_filter_overdue"
+                app:ensureMinTouchTargetSize="true" />
+        </com.google.android.material.chip.ChipGroup>
+    </LinearLayout>
 
     <LinearLayout
         android:id="@+id/orders_guest"
@@ -34,39 +84,6 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:text="@string/account_login" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:id="@+id/orders_account_bar"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:visibility="gone">
-
-        <TextView
-            android:id="@+id/orders_account_name"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:textAppearance="@style/Text.JoyLink.Muted" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/orders_refresh_button"
-            style="@style/Widget.JoyLink.IconButton"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:contentDescription="@string/orders_refresh"
-            app:icon="@drawable/ic_refresh" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/orders_logout"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:text="@string/orders_sign_out"
-            android:textColor="@color/muted" />
     </LinearLayout>
 
     <com.google.android.material.button.MaterialButton

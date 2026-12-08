@@ -24,6 +24,18 @@ class RentalEstimateTest {
     }
 
     @Test
+    fun combinesRentAndDepositsForTheSameDuration() {
+        val first = Game("1", "测试卡带", "", "", "", 1, 1, "zh-CN", "1.20", "228.00", 1, 0, 0)
+        val second = first.copy(id = "4", dailyRent = "2.50", deposit = "40.00")
+        val estimate = requireNotNull(RentalEstimate.calculate(listOf(first, second), 7))
+
+        assertEquals("25.90".toBigDecimal(), estimate.rent)
+        assertEquals("268.00".toBigDecimal(), estimate.deposit)
+        assertEquals("293.90".toBigDecimal(), estimate.total)
+        assertNull(RentalEstimate.calculate(listOf(first, second.copy(deposit = "")), 7))
+    }
+
+    @Test
     fun rejectsInvalidDaysAndUnusableCataloguePrices() {
         assertNull(RentalEstimate.calculate("1.20", "228.00", 2))
         assertNull(RentalEstimate.calculate("1.20", "228.00", 31))

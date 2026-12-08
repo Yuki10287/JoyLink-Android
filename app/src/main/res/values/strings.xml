@@ -19,10 +19,12 @@
     <string name="offline_detail">正在查看收藏时保存的游戏资料</string>
     <string name="no_description">这款游戏暂时没有简介。</string><string name="loading">正在读取卡带资料…</string>
     <string name="no_game">暂时找不到这款游戏</string>
-    <string name="detail_tags">%1$s · %2$s\n%3$s</string>
+    <string name="detail_tags">%1$s · %2$s · %3$s</string>
+    <string name="detail_expand_description">展开简介</string>
+    <string name="detail_collapse_description">收起简介</string>
     <string name="daily_price">¥%1$s / 天</string>
     <string name="deposit_price">押金 ¥%1$s</string>
-    <string name="detail_stock">参考库存 %1$d 张</string>
+    <string name="detail_stock">可租 %1$d 张</string>
     <string name="detail_no_stock">暂缺库存</string>
     <string name="detail_saved_at">资料保存于 %1$s</string>
     <string name="rental_title">选择租期</string>

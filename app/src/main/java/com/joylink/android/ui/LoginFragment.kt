@@ -3,6 +3,7 @@ package com.joylink.android.ui
 import android.os.Bundle
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
@@ -19,6 +20,16 @@ class LoginFragment : Fragment(R.layout.fragment_login) {
         val activity = requireActivity() as MainActivity
         binding.header.orderScreenTitle.setText(R.string.account_login)
         binding.header.orderBack.setOnClickListener { parentFragmentManager.popBackStack() }
+        if (savedInstanceState == null) {
+            arguments?.getString(USERNAME)?.let(binding.loginUsername::setText)
+            if (arguments?.getBoolean(PASSWORD_CHANGED) == true) binding.loginMessage.showOrderMessage(R.string.account_password_changed)
+        }
+        parentFragmentManager.setFragmentResultListener(REGISTER_RESULT, viewLifecycleOwner) { _, result ->
+            binding.loginUsername.setText(result.getString(USERNAME))
+            binding.loginPassword.text?.clear()
+            binding.loginMessage.showOrderMessage(R.string.account_registered)
+        }
+        binding.loginRegister.setOnClickListener { activity.openRegistration() }
         binding.loginSubmit.setOnClickListener {
             val username = binding.loginUsername.text?.toString().orEmpty().trim()
             val password = binding.loginPassword.text?.toString().orEmpty()
@@ -28,6 +39,7 @@ class LoginFragment : Fragment(R.layout.fragment_login) {
             if (!validUsername || password.isEmpty()) return@setOnClickListener
 
             binding.loginSubmit.isEnabled = false
+            binding.loginRegister.isEnabled = false
             binding.loginMessage.showOrderMessage(R.string.account_signing_in)
             viewLifecycleOwner.lifecycleScope.launch {
                 try {
@@ -42,6 +54,7 @@ class LoginFragment : Fragment(R.layout.fragment_login) {
                     }
                 } finally {
                     binding.loginSubmit.isEnabled = true
+                    binding.loginRegister.isEnabled = true
                 }
             }
         }
@@ -51,7 +64,14 @@ class LoginFragment : Fragment(R.layout.fragment_login) {
         }
     }
 
-    private companion object {
+    internal companion object {
+        const val REGISTER_RESULT = "account-registration"
+        const val USERNAME = "username"
+        private const val PASSWORD_CHANGED = "passwordChanged"
         val usernamePattern = Regex("[A-Za-z0-9_]{3,30}")
+
+        fun afterPasswordChange(username: String) = LoginFragment().apply {
+            arguments = bundleOf(USERNAME to username, PASSWORD_CHANGED to true)
+        }
     }
 }

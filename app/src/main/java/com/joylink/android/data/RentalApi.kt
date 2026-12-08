@@ -20,13 +20,31 @@ internal class RentalApi(
         clearSession()
         refreshCsrf()
         val credentials = JSONObject().put("username", username).put("password", password)
-        val profile = request("POST", "/auth/login", credentials, csrf = true).getJSONObject("data")
-        if (profile.getString("role") != "CUSTOMER") throw RentalApiException(403, "CUSTOMER_REQUIRED")
+        val customer = account(request("POST", "/auth/login", credentials, csrf = true).getJSONObject("data"), username)
         refreshCsrf()
-        return CustomerAccount(
-            id = profile.getString("id"),
-            name = profile.optString("nickname").ifBlank { profile.getString("username") },
-        )
+        return customer
+    }
+
+    fun register(input: Registration): CustomerAccount {
+        refreshCsrf()
+        val body = JSONObject()
+            .put("username", input.username)
+            .put("password", input.password)
+            .put("email", input.email)
+        if (input.nickname.isNotBlank()) body.put("nickname", input.nickname)
+        return account(write("POST", "/auth/register", body).getJSONObject("data"), input.username)
+    }
+
+    fun profile(): CustomerAccount = account(request("GET", "/account").getJSONObject("data"))
+
+    fun updateProfile(nickname: String, email: String): CustomerAccount {
+        val body = JSONObject().put("nickname", nickname).put("email", email)
+        return account(write("PUT", "/account/profile", body).getJSONObject("data"))
+    }
+
+    fun changePassword(current: String, replacement: String) {
+        val body = JSONObject().put("currentPassword", current).put("newPassword", replacement)
+        write("PUT", "/account/password", body)
     }
 
     fun signOut() {
@@ -40,12 +58,20 @@ internal class RentalApi(
     fun addresses(): List<ShippingAddress> =
         request("GET", "/account/addresses").getJSONArray("data").objects(::address)
 
-    fun addAddress(draft: AddressDraft): ShippingAddress {
-        val body = JSONObject()
-            .put("recipientName", draft.recipient)
-            .put("phone", draft.phone)
-            .put("addressText", draft.address)
-        return address(write("POST", "/account/addresses", body).getJSONObject("data"))
+    fun address(id: String): ShippingAddress =
+        address(request("GET", addressPath(id)).getJSONObject("data"))
+
+    fun addAddress(draft: AddressDraft): ShippingAddress =
+        address(write("POST", "/account/addresses", addressBody(draft)).getJSONObject("data"))
+
+    fun updateAddress(id: String, draft: AddressDraft): ShippingAddress =
+        address(write("PUT", addressPath(id), addressBody(draft)).getJSONObject("data"))
+
+    fun setDefaultAddress(id: String): ShippingAddress =
+        address(write("PUT", "${addressPath(id)}/default").getJSONObject("data"))
+
+    fun deleteAddress(id: String) {
+        write("DELETE", addressPath(id))
     }
 
     fun saveConfirmation(attempt: CheckoutAttempt): String? {
@@ -62,8 +88,13 @@ internal class RentalApi(
         return orderDetails(write("POST", "/orders", body).getJSONObject("data"))
     }
 
-    fun orders(page: Int): OrdersPage {
-        val data = request("GET", "/orders?page=$page&pageSize=$ORDERS_PAGE_SIZE").getJSONObject("data")
+    fun orders(page: Int, status: OrderStatusFilter = OrderStatusFilter.ALL, overdueOnly: Boolean = false): OrdersPage {
+        val path = buildString {
+            append("/orders?page=$page&pageSize=$ORDERS_PAGE_SIZE")
+            if (status != OrderStatusFilter.ALL) append("&status=").append(status.name)
+            if (overdueOnly) append("&overdue=true")
+        }
+        val data = request("GET", path).getJSONObject("data")
         val rows = data.getJSONArray("list").objects { orderSummary(it, "games") }
         if (data.getInt("page") != page) throw IOException("Invalid orders page")
         return OrdersPage(rows, rows.isNotEmpty() && page.toLong() * ORDERS_PAGE_SIZE < data.getLong("total"))
@@ -85,6 +116,11 @@ internal class RentalApi(
     private fun orderPath(id: String): String {
         require(id.isNotEmpty() && id.all { it in '0'..'9' })
         return "/orders/$id"
+    }
+
+    private fun addressPath(id: String): String {
+        require(id.isNotEmpty() && id.all { it in '0'..'9' })
+        return "/account/addresses/$id"
     }
 
     private fun refreshCsrf() {
@@ -145,9 +181,21 @@ internal class RentalApi(
     }
 
     private fun checkout(request: CheckoutRequest) = JSONObject()
-        .put("gameIds", JSONArray().put(request.gameId))
+        .put("gameIds", JSONArray(request.gameIds))
         .put("rentalDays", request.days)
         .put("addressId", request.addressId)
+
+    private fun account(json: JSONObject, fallbackUsername: String = ""): CustomerAccount {
+        if (json.getString("role") != "CUSTOMER") throw RentalApiException(403, "CUSTOMER_REQUIRED")
+        val username = json.optString("username").ifBlank { fallbackUsername }
+        return CustomerAccount(json.getString("id"), json.optString("nickname").ifBlank { username }, username, json.optString("email"))
+    }
+
+    private fun addressBody(draft: AddressDraft) = JSONObject()
+        .put("recipientName", draft.recipient)
+        .put("phone", draft.phone)
+        .put("addressText", draft.address)
+        .apply { draft.isDefault?.let { put("isDefault", it) } }
 
     private fun address(json: JSONObject) = ShippingAddress(
         id = json.getString("id"),

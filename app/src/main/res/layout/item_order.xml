@@ -11,7 +11,9 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="14dp">
+        android:paddingHorizontal="14dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="5dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -41,15 +43,39 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <com.google.android.material.imageview.ShapeableImageView
-                android:id="@+id/order_row_cover"
-                android:layout_width="46dp"
-                android:layout_height="60dp"
+            <FrameLayout
+                android:id="@+id/order_row_covers"
+                android:layout_width="112dp"
+                android:layout_height="70dp"
                 android:layout_marginEnd="12dp"
-                android:importantForAccessibility="no"
-                android:scaleType="centerCrop"
-                android:src="@drawable/ic_placeholder"
-                app:shapeAppearanceOverlay="@style/Shape.JoyLink.Thumbnail" />
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground">
+
+                <include
+                    android:id="@+id/order_cover_third"
+                    layout="@layout/view_order_cartridge_art"
+                    android:layout_width="50dp"
+                    android:layout_height="58dp"
+                    android:layout_gravity="start|center_vertical"
+                    android:layout_marginStart="56dp" />
+
+                <include
+                    android:id="@+id/order_cover_second"
+                    layout="@layout/view_order_cartridge_art"
+                    android:layout_width="50dp"
+                    android:layout_height="58dp"
+                    android:layout_gravity="start|center_vertical"
+                    android:layout_marginStart="31dp" />
+
+                <include
+                    android:id="@+id/order_cover_first"
+                    layout="@layout/view_order_cartridge_art"
+                    android:layout_width="50dp"
+                    android:layout_height="58dp"
+                    android:layout_gravity="start|center_vertical"
+                    android:layout_marginStart="6dp" />
+            </FrameLayout>
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -62,7 +88,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
-                    android:maxLines="3"
+                    android:maxLines="2"
                     android:textAppearance="@style/Text.JoyLink.Section" />
 
                 <TextView
@@ -74,33 +100,33 @@
             </LinearLayout>
 
             <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:layout_marginStart="8dp"
+                android:id="@+id/order_row_disclosure"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
                 android:importantForAccessibility="no"
-                android:src="@drawable/ic_chevron" />
+                android:padding="3dp"
+                android:rotation="90"
+                android:src="@drawable/ic_chevron"
+                app:tint="@color/muted" />
         </LinearLayout>
 
-        <LinearLayout
+        <TextView
+            android:id="@+id/order_row_total"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="8dp"
+            android:textAppearance="@style/Text.JoyLink.Price" />
+
+        <GridLayout
+            android:id="@+id/order_row_cartridges"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:paddingBottom="9dp"
+            android:visibility="gone" />
 
-            <TextView
-                android:id="@+id/order_row_date"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:textAppearance="@style/Text.JoyLink.Muted" />
-
-            <TextView
-                android:id="@+id/order_row_total"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:textAppearance="@style/Text.JoyLink.Price" />
-        </LinearLayout>
+        <include
+            android:id="@+id/order_row_details"
+            layout="@layout/view_inline_order_details" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

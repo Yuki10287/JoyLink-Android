@@ -68,5 +68,14 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
             android:text="@string/account_login" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/login_register"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:minHeight="48dp"
+            android:text="@string/account_register" />
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

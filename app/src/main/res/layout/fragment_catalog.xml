@@ -66,61 +66,43 @@
             android:textSize="14sp" />
     </com.google.android.material.textfield.TextInputLayout>
 
-    <HorizontalScrollView
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="4dp"
-        android:layout_marginTop="4dp"
-        android:scrollbars="none">
+        android:layout_marginTop="6dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-        <com.google.android.material.chip.ChipGroup
-            android:id="@+id/categories"
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/catalog_filter"
+            style="@style/Widget.JoyLink.CatalogControl"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            app:checkedChip="@id/category_all"
-            app:chipSpacingHorizontal="8dp"
-            app:selectionRequired="true"
-            app:singleLine="true"
-            app:singleSelection="true">
+            android:enabled="false"
+            android:text="@string/catalog_filter"
+            app:icon="@drawable/ic_filter" />
 
-            <com.google.android.material.chip.Chip
-                android:id="@+id/category_all"
-                style="@style/Widget.JoyLink.Filter"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/all" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/catalog_sort"
+            style="@style/Widget.JoyLink.CatalogControl"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:enabled="false"
+            android:text="@string/catalog_sort"
+            app:icon="@drawable/ic_sort" />
 
-            <com.google.android.material.chip.Chip
-                android:id="@+id/category_adventure"
-                style="@style/Widget.JoyLink.Filter"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/adventure" />
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/category_party"
-                style="@style/Widget.JoyLink.Filter"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/party" />
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/category_casual"
-                style="@style/Widget.JoyLink.Filter"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/casual" />
-        </com.google.android.material.chip.ChipGroup>
-    </HorizontalScrollView>
-
-    <TextView
-        android:id="@+id/result_count"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="4dp"
-        android:layout_marginBottom="6dp"
-        android:textAppearance="@style/Text.JoyLink.Muted"
-        android:visibility="gone" />
+        <TextView
+            android:id="@+id/result_count"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="end"
+            android:paddingStart="8dp"
+            android:textAppearance="@style/Text.JoyLink.Muted"
+            android:visibility="gone" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/catalog_status"

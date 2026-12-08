@@ -1,0 +1,82 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:paddingTop="8dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="20dp">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:accessibilityHeading="true"
+            android:text="@string/catalog_filter"
+            android:textAppearance="@style/Text.JoyLink.Title" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/filter_reset"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="@string/catalog_filter_reset" />
+    </LinearLayout>
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingBottom="12dp">
+
+            <TextView style="@style/Widget.JoyLink.FilterHeading" android:text="@string/catalog_filter_stock" />
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/filter_stock"
+                style="@style/Widget.JoyLink.FilterGroup"
+                app:selectionRequired="true"
+                app:singleSelection="true" />
+
+            <TextView style="@style/Widget.JoyLink.FilterHeading" android:text="@string/catalog_filter_categories" />
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/filter_categories"
+                style="@style/Widget.JoyLink.FilterGroup" />
+
+            <TextView style="@style/Widget.JoyLink.FilterHeading" android:text="@string/catalog_filter_players" />
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/filter_players"
+                style="@style/Widget.JoyLink.FilterGroup" />
+
+            <TextView style="@style/Widget.JoyLink.FilterHeading" android:text="@string/catalog_filter_languages" />
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/filter_languages"
+                style="@style/Widget.JoyLink.FilterGroup" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+    <LinearLayout
+        style="@style/Widget.JoyLink.ActionBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/filter_apply"
+            style="@style/Widget.JoyLink.PrimaryButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/catalog_filter_apply" />
+    </LinearLayout>
+</LinearLayout>

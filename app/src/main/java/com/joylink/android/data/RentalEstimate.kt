@@ -21,6 +21,17 @@ internal class RentalEstimate private constructor(
             return RentalEstimate(days, dailyAmount, depositAmount)
         }
 
+        fun calculate(games: List<Game>, days: Int): RentalEstimate? {
+            if (games.isEmpty() || days !in allowedDays) return null
+            var dailyRent = BigDecimal.ZERO
+            var deposit = BigDecimal.ZERO
+            for (game in games) {
+                dailyRent = dailyRent.add(parsePrice(game.dailyRent) ?: return null)
+                deposit = deposit.add(parsePrice(game.deposit) ?: return null)
+            }
+            return RentalEstimate(days, dailyRent, deposit)
+        }
+
         private fun parsePrice(text: String): BigDecimal? {
             val value = text.trim()
             if (!pricePattern.matches(value)) return null

@@ -66,6 +66,15 @@
                 android:saveEnabled="false" />
         </com.google.android.material.textfield.TextInputLayout>
 
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/address_default"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:minHeight="48dp"
+            android:text="@string/address_make_default"
+            android:textAppearance="@style/Text.JoyLink.Body" />
+
         <TextView
             android:id="@+id/address_message"
             android:layout_width="match_parent"

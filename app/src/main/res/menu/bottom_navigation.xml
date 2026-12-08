@@ -1,5 +1,6 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:id="@+id/nav_catalog" android:title="@string/discover" android:icon="@drawable/ic_library" />
     <item android:id="@+id/nav_wishlist" android:title="@string/wishlist" android:icon="@drawable/ic_heart" />
-    <item android:id="@+id/nav_orders" android:title="@string/order_tab" android:icon="@drawable/ic_order" />
+    <item android:id="@+id/nav_cart" android:title="@string/cart_title" android:icon="@drawable/ic_cart" />
+    <item android:id="@+id/nav_account" android:title="@string/account_tab" android:icon="@drawable/ic_person" />
 </menu>
