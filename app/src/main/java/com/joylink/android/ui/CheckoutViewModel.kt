@@ -63,6 +63,7 @@ internal class CheckoutViewModel(
         get() = saved["checkoutGamesExpanded"] ?: false
         set(value) { saved["checkoutGamesExpanded"] = value }
     private var addresses: List<ShippingAddress>? = null
+    private var displayedAddressCustomer: String? = null
     private var addressLoad: Job? = null
     private var addressVersion = 0
     private var submitting = false
@@ -89,7 +90,9 @@ internal class CheckoutViewModel(
     }
     private fun snapshot() = CheckoutUiState(
         orders.state.value, gameIds.isNotEmpty(), cartridges(), orders.state.value.attempt?.request?.days ?: days,
-        gamesExpanded, addresses, selectedAddressId, readingAddresses, submitting, message,
+        gamesExpanded, addresses, selectedAddressId.takeIf {
+            addressCustomer != null && addressCustomer == orders.state.value.customer?.id
+        }, readingAddresses, submitting, message,
         estimate.takeIf { gameIds.isNotEmpty() && orders.state.value.attempt == null && it.isNotBlank() },
         saved["checkoutRent"], saved["checkoutDeposit"], completedOrder,
     )
@@ -102,16 +105,21 @@ internal class CheckoutViewModel(
         viewModelScope.launch {
             orders.state.collect { account ->
                 val id = account.customer?.id
-                if (addressCustomer != id) {
-                    addressCustomer = id
+                if (displayedAddressCustomer != id) {
+                    displayedAddressCustomer = id
                     addressVersion++
                     addressLoad?.cancel()
                     readingAddresses = false
-                    selectedAddressId = null
                     addresses = null
                     addressesFailed = false
                     message = null
                     completedOrder = null
+                }
+                // A new process starts signed out. Keep only the saved selection's owner and ID
+                // until login identifies the customer; never reuse another customer's selection.
+                if (id != null && addressCustomer != id) {
+                    addressCustomer = id
+                    selectedAddressId = null
                 }
                 if (id != null && gameIds.isNotEmpty() && account.attempt == null && addresses == null && !addressesFailed) {
                     refreshAddresses()

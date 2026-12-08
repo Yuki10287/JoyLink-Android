@@ -15,6 +15,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
+internal data class ReturnTrackingDraft(
+    val customerId: String,
+    val orderId: String,
+    val tracking: String,
+    val dialogOpen: Boolean,
+)
+
 internal data class OrdersUiState(
     val account: RentalAccountState,
     val rows: List<OrderRow>,
@@ -29,6 +36,7 @@ internal data class OrdersUiState(
     val scrollToOrderId: String?,
     val scrollToTop: Boolean,
     val statusNotice: OrderSummary?,
+    val returnDraft: ReturnTrackingDraft?,
 )
 
 internal class OrdersViewModel(
@@ -49,6 +57,18 @@ internal class OrdersViewModel(
         get() = saved["orderOverdueFilter"] ?: false
         set(value) { saved["orderOverdueFilter"] = value }
     private var displayedCustomer: String? = null
+    private var returnDraft: ReturnTrackingDraft?
+        get() {
+            val customer = saved.get<String>("returnDraftCustomer") ?: return null
+            val order = saved.get<String>("returnDraftOrder") ?: return null
+            return ReturnTrackingDraft(customer, order, saved["returnDraftTracking"] ?: "", saved["returnDialogOpen"] ?: false)
+        }
+        set(value) {
+            saved["returnDraftCustomer"] = value?.customerId
+            saved["returnDraftOrder"] = value?.orderId
+            saved["returnDraftTracking"] = value?.tracking
+            saved["returnDialogOpen"] = value?.dialogOpen
+        }
     private var rows = emptyList<OrderSummary>()
     private var currentPage = 0
     private var hasMore = false
@@ -66,6 +86,7 @@ internal class OrdersViewModel(
         orders.state.value, rows.map { OrderRow(it, expanded.takeIf { _ -> it.id == selectedOrderId }) },
         selectedOrderId, displayedCustomer, statusFilter, overdueOnly, loading, hasMore, message,
         expanded?.busy == true, scrollToOrderId, scrollToTopPending, statusNotice,
+        returnDraft?.takeIf { it.customerId == orders.state.value.customer?.id && it.orderId == selectedOrderId },
     )
     private val mutableState = MutableStateFlow(snapshot())
     val state = mutableState.asStateFlow()
@@ -122,6 +143,7 @@ internal class OrdersViewModel(
     }
 
     private fun clearSelection() {
+        returnDraft = null
         selectedOrderId = null
         scrollToOrderId = null
         expanded = null
@@ -193,6 +215,7 @@ internal class OrdersViewModel(
 
     private fun applyDetails(order: OrderDetails, notice: Int? = null, afterAction: Boolean = false) {
         val summary = order.summary
+        if (returnDraft?.orderId == summary.id && !OrderAction.RETURN.isAvailable(summary.status)) returnDraft = null
         if (!statusFilter.includes(summary.status)) {
             rows = rows.filterNot { it.id == summary.id }
             clearSelection()
@@ -257,10 +280,35 @@ internal class OrdersViewModel(
             collapse()
             return
         }
+        returnDraft = null
         selectedOrderId = orderId
         selectedCustomerId = customerId
         scrollToOrderId = null
         loadDetails(orderId)
+    }
+
+    fun openReturnDialog(order: OrderDetails) {
+        val current = expanded ?: return
+        if (current.details != order || current.busy || current.retry ||
+            !currentSelection(order.customerId, order.summary.id) || !OrderAction.RETURN.isAvailable(order.summary.status)
+        ) return
+        val previous = returnDraft?.takeIf { it.customerId == order.customerId && it.orderId == order.summary.id }
+        returnDraft = ReturnTrackingDraft(order.customerId, order.summary.id, previous?.tracking.orEmpty(), dialogOpen = true)
+        publish()
+    }
+
+    fun editReturnTracking(customerId: String, orderId: String, tracking: String) {
+        val draft = returnDraft ?: return
+        if (!currentSelection(customerId, orderId) || draft.customerId != customerId || draft.orderId != orderId || !draft.dialogOpen) return
+        returnDraft = draft.copy(tracking = tracking)
+        publish()
+    }
+
+    fun cancelReturnDialog(customerId: String, orderId: String) {
+        val draft = returnDraft ?: return
+        if (draft.customerId != customerId || draft.orderId != orderId) return
+        returnDraft = null
+        publish()
     }
 
     fun performAction(orderId: String, action: OrderAction, expected: OrderDetails, tracking: String?) {
@@ -270,6 +318,7 @@ internal class OrdersViewModel(
         if (order != expected || !currentSelection(customerId, orderId) || orderState.busy || orderState.retry ||
             !action.isAvailable(order.summary.status)
         ) return
+        if (action == OrderAction.RETURN) returnDraft = returnDraft?.copy(dialogOpen = false)
         expanded = orderState.copy(message = R.string.order_action_working, busy = true)
         publish()
         detailRequest = viewModelScope.launch {

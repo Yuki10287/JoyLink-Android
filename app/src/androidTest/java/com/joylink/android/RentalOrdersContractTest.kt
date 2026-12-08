@@ -672,7 +672,7 @@ internal class RentalHttpFixture {
         requests.addLast(ExpectedRequest(method, path, respond))
     }
 
-    fun expectLogin(beforeResponse: () -> Unit = {}) {
+    fun expectLogin(customerId: String = "9", beforeResponse: () -> Unit = {}) {
         expect("GET", "/api/auth/csrf") {
             succeed(JSONObject.NULL, cookies = listOf("XSRF-TOKEN=csrf-before-login; Path=/api; Secure"))
         }
@@ -682,7 +682,7 @@ internal class RentalHttpFixture {
             assertEquals("fixture-password", request.body.getString("password"))
             beforeResponse()
             succeed(
-                JSONObject().put("id", "9").put("role", "CUSTOMER").put("nickname", "测试顾客"),
+                JSONObject().put("id", customerId).put("role", "CUSTOMER").put("nickname", "测试顾客"),
                 cookies = listOf("JSESSIONID=session-token; Path=/api; Secure; HttpOnly"),
             )
         }

@@ -36,6 +36,7 @@ class OrdersFragment internal constructor(
         rentalViewModelFactory { app, saved -> OrdersViewModel(ordersOverride ?: app.rentalOrders, saved, confirmedOrder) }
     }
     private var actionDialog: AlertDialog? = null
+    private var dialogAction: OrderAction? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -55,7 +56,8 @@ class OrdersFragment internal constructor(
                 val selected = model.state.value.rows.firstOrNull { it.summary.id == id }?.expanded
                 val order = selected?.details
                 if (order != null && !selected.busy && !selected.retry && action.isAvailable(order.summary.status)) {
-                    confirmAction(action, order) { tracking -> model.performAction(id, action, order, tracking) }
+                    if (action == OrderAction.RETURN) model.openReturnDialog(order)
+                    else confirmAction(action, order) { tracking -> model.performAction(id, action, order, tracking) }
                 }
             },
             onRetry = model::retry,
@@ -89,6 +91,17 @@ class OrdersFragment internal constructor(
                     val selection = state.displayedCustomer to state.selectedOrderId
                     if (dialogSelection != selection) actionDialog?.dismiss()
                     dialogSelection = selection
+                    val draft = state.returnDraft?.takeIf { it.dialogOpen }
+                    if (dialogAction == OrderAction.RETURN && draft == null) actionDialog?.dismiss()
+                    if (draft != null && actionDialog == null) {
+                        val selected = state.rows.firstOrNull { it.summary.id == draft.orderId }?.expanded
+                        val order = selected?.details
+                        if (order != null && !selected.busy && !selected.retry && OrderAction.RETURN.isAvailable(order.summary.status)) {
+                            confirmAction(OrderAction.RETURN, order) { tracking ->
+                                model.performAction(draft.orderId, OrderAction.RETURN, order, tracking)
+                            }
+                        }
+                    }
                     binding.ordersGuest.isVisible = !signedIn
                     binding.ordersFilters.isVisible = signedIn
                     statusButtons.values.forEach { it.isEnabled = !state.working }
@@ -147,7 +160,9 @@ class OrdersFragment internal constructor(
         val builder = MaterialAlertDialogBuilder(requireContext())
             .setTitle(orderActionLabel(action))
             .setMessage(message)
-            .setNegativeButton(R.string.order_action_back, null)
+            .setNegativeButton(R.string.order_action_back) { _, _ ->
+                if (action == OrderAction.RETURN) model.cancelReturnDialog(order.customerId, order.summary.id)
+            }
         val input = if (action == OrderAction.RETURN) DialogOrderReturnBinding.inflate(layoutInflater) else null
         if (input == null) {
             builder.setPositiveButton(orderActionLabel(action)) { _, _ -> submit(null) }
@@ -156,10 +171,20 @@ class OrdersFragment internal constructor(
         }
         val dialog = builder.create()
         actionDialog = dialog
-        dialog.setOnDismissListener { actionDialog = null }
+        dialogAction = action
+        dialog.setOnCancelListener {
+            if (action == OrderAction.RETURN) model.cancelReturnDialog(order.customerId, order.summary.id)
+        }
+        // Dismissing a window during view destruction must not erase the saved draft.
+        dialog.setOnDismissListener { if (actionDialog === dialog) { actionDialog = null; dialogAction = null } }
         dialog.show()
         if (input != null) {
-            input.returnTrackingInput.doAfterTextChanged { input.returnTrackingLayout.error = null }
+            input.returnTrackingInput.setText(model.state.value.returnDraft?.tracking.orEmpty())
+            input.returnTrackingInput.setSelection(input.returnTrackingInput.text?.length ?: 0)
+            input.returnTrackingInput.doAfterTextChanged {
+                input.returnTrackingLayout.error = null
+                model.editReturnTracking(order.customerId, order.summary.id, it.toString())
+            }
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val tracking = normalizeReturnTracking(input.returnTrackingInput.text.toString())
                 if (tracking == null) {

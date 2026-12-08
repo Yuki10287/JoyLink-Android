@@ -1,6 +1,6 @@
 # JoyLink Android · 课程设计
 
-JoyLink 使用原生安卓界面，沿用暖白底、红色点缀和双列卡带页面。0.9.1 版支持多张卡带合并结算、顾客账号与地址管理，以及按状态筛选和原位展开订单；本版补齐租赁模块的 MVVM 状态管理，修复地址草稿恢复和订单封面解析。
+JoyLink 使用原生安卓界面，沿用暖白底、红色点缀和双列卡带页面。0.9.2 版支持多张卡带合并结算、顾客账号与地址管理，以及按状态筛选和原位展开订单；本版修复重新登录后结算地址选择被重置、归还快递单号草稿在页面重建后丢失的问题。
 
 ## 租赁流程
 
@@ -34,6 +34,8 @@ JoyLink 使用原生安卓界面，沿用暖白底、红色点缀和双列卡带
 - 从“我的”注册或登录顾客账号，修改昵称、邮箱和密码。修改密码成功后重新登录。
 - “我的”和结算都可以进入收货地址管理。地址支持新增、编辑、删除、设置和取消默认；地址与非密码账号草稿通过 `SavedStateHandle` 保存，页面重建后继续编辑。登录、结算和订单操作由 `viewModelScope` 执行，Activity 重建时继续等待原请求。密码只留在内存中，不写入保存状态。
 - 登录 Cookie 在应用进程中有效。待核对订单的确认编号与已提交的参数会保存在设备上，同一个顾客账号再次登录可以继续核对。
+- 结算保存所选地址的编号与所属顾客。恢复页面后重新登录同一顾客会核对并恢复选择；换账号或原地址已删除时，重新选用当前账号的有效地址。未登录时不显示旧账号地址。
+- 归还弹窗与快递单号草稿由订单 ViewModel 和 `SavedStateHandle` 管理，页面重建后可以继续填写。草稿绑定顾客及订单；主动取消、切换订单或归还成功后清除，恢复弹窗不会自动提交。
 - 价格和库存仅作目录参考，实际租赁结果应由服务端确认。
 
 ## 打开工程
@@ -87,7 +89,7 @@ JoyLink 使用原生安卓界面，沿用暖白底、红色点缀和双列卡带
 
 验证使用 Android `Medium_Phone` 模拟器（API 37.1），不代表已经覆盖所有真机和系统版本。
 
-本轮验证日期为 2026-12-08；构建、单元测试、Android Lint、页面流程和断网冷启动的实际结果统一记录在随包的 `验收记录.txt`，原始日志与校验值随技术交付包保存。网络写操作使用模拟 HTTP 响应验证；本轮没有操作线上真实顾客订单。尚未覆盖真机和全部 Android 系统版本。
+本轮验证日期为 2026-12-08；构建、单元测试、Android Lint、页面流程、断网冷启动、真实后端本地联调和覆盖安装的实际结果统一记录在随包的 `验收记录.txt`，原始日志与校验值随技术交付包保存。常规网络写操作使用模拟 HTTP 响应验证；额外的联调使用独立临时 MySQL 和真实 Spring Boot 后端，邮件发送使用本地替身。本轮未操作线上真实顾客订单，也未覆盖真机和全部 Android 系统版本。
 
 构建并安装应用和测试 APK 后，执行：
 
@@ -95,12 +97,18 @@ JoyLink 使用原生安卓界面，沿用暖白底、红色点缀和双列卡带
 $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 & $adb -s emulator-5554 install -r '.\app\build\outputs\apk\debug\app-debug.apk'
 & $adb -s emulator-5554 install -r -t '.\app\build\outputs\apk\androidTest\debug\app-debug-androidTest.apk'
-& $adb -s emulator-5554 shell am instrument -w -r -e class com.joylink.android.DatabaseContractTest,com.joylink.android.AppFlowTest,com.joylink.android.CartFlowTest,com.joylink.android.RentalFlowTest,com.joylink.android.RentalOrdersContractTest,com.joylink.android.OrderDetailPresentationTest,com.joylink.android.OrderArtworkContractTest,com.joylink.android.RentalLifecycleTest com.joylink.android.test/androidx.test.runner.AndroidJUnitRunner
+& $adb -s emulator-5554 shell am instrument -w -r -e class com.joylink.android.DatabaseContractTest,com.joylink.android.AppFlowTest,com.joylink.android.CartFlowTest,com.joylink.android.RentalFlowTest,com.joylink.android.RentalOrdersContractTest,com.joylink.android.OrderDetailPresentationTest,com.joylink.android.OrderArtworkContractTest,com.joylink.android.RentalLifecycleTest,com.joylink.android.RentalStateRecoveryTest com.joylink.android.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 `DatabaseContractTest` 包含 7 项数据库验证，使用独立临时数据库。`AppFlowTest` 操作测试设备上的应用心愿单，会重建编号 1 的塞尔达收藏作为测试数据，应在专用测试模拟器中运行。
 
 `RentalFlowTest` 覆盖从费用试算到顾客登录入口。`CartFlowTest` 在测试模拟器上验证两张卡带入车、勾选与合并结算。`RentalOrdersContractTest` 使用模拟 HTTP 响应，覆盖下单后自动展开订单、按状态查询分页、会话和 CSRF、购物车订单断线恢复、库存不足、模拟支付、取消退款、确认收货、归还和支付超时。`OrderDetailPresentationTest` 验证卡带原位展开、横幅地址对应的方形封面，以及随订单状态更新的费用、物流和操作。`OrderArtworkContractTest` 验证真实后端字段分离、乱序关联、无编号游戏与旧响应兼容；`RentalLifecycleTest` 验证地址和资料草稿重建、登录请求重建以及保存状态不包含密码。结算与分页测试同时验证重建期间不会重复提交或丢失选中地址、筛选和页码。
+
+`RentalStateRecoveryTest` 补充 7 项验证：保存状态重建后重新登录的地址选择、不同顾客隔离、地址删除与空地址簿、归还弹窗重建后只提交一次、主动取消，以及归还草稿仅对原顾客恢复。上述常规回归共 39 项。
+
+`LocalBackendFlowTest` 必须显式提供 `localBackend` 和 `localBackendPin` 参数，只接受模拟器到本机的 `https://10.0.2.2:端口` 地址及匹配的证书指纹。它验证注册、资料和密码、地址管理、多卡下单、原确认编号核对、支付、管理员发货、收货、归还、押金退款、支付后取消全额退款、库存恢复和订单筛选。缺少参数时跳过；测试所用临时管理员仅存在于独立测试数据库。测试的连接注入不改变正式应用的 HTTPS 地址或证书验证。
+
+`UpgradePersistenceTest` 分两步运行：旧版应用执行 `-e upgradePhase seed`，使用同包名同签名的新版 APK 普通覆盖安装，再执行 `-e upgradePhase verify`；验证收藏备注、购物车条目编号和未勾选状态保留。此测试需专用测试安装，不应在个人数据上执行 seed。
 
 断网冷启动验证必须接在 `AppFlowTest` 成功之后，在模拟器设置中关闭 Wi-Fi 和移动数据，再强制停止应用并运行：
 
