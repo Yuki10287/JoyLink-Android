@@ -22,6 +22,9 @@
         <item name="android:textSize">16sp</item>
         <item name="android:fontFamily">sans-serif-medium</item>
     </style>
+    <style name="Text.JoyLink.Toolbar" parent="Text.JoyLink.Section">
+        <item name="android:textSize">20sp</item>
+    </style>
     <style name="Text.JoyLink.Price" parent="Text.JoyLink.Section">
         <item name="android:textColor">@color/accent</item>
     </style>
@@ -46,10 +49,43 @@
     </style>
     <style name="Widget.JoyLink.PrimaryButton" parent="Widget.Material3.Button">
         <item name="cornerRadius">12dp</item><item name="android:minHeight">52dp</item><item name="android:textAllCaps">false</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+    <style name="Widget.JoyLink.ActionBar" parent="">
+        <item name="android:background">@drawable/bg_action_bar</item>
+        <item name="android:paddingHorizontal">20dp</item>
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingBottom">8dp</item>
     </style>
     <style name="Widget.JoyLink.IconButton" parent="Widget.Material3.Button.TextButton.Icon">
         <item name="android:minWidth">48dp</item><item name="android:minHeight">48dp</item>
         <item name="android:padding">12dp</item><item name="android:insetTop">0dp</item><item name="android:insetBottom">0dp</item>
         <item name="iconPadding">0dp</item><item name="iconSize">22dp</item><item name="cornerRadius">24dp</item>
+    </style>
+    <style name="Widget.JoyLink.CoverIcon" parent="Widget.JoyLink.IconButton">
+        <item name="backgroundTint">@color/surface</item>
+        <item name="android:padding">8dp</item>
+        <item name="android:insetLeft">5dp</item>
+        <item name="android:insetRight">5dp</item>
+        <item name="android:insetTop">5dp</item>
+        <item name="android:insetBottom">5dp</item>
+        <item name="iconSize">20dp</item>
+    </style>
+    <style name="Widget.JoyLink.Filter" parent="Widget.Material3.Chip.Filter">
+        <item name="android:checkable">true</item>
+        <item name="chipBackgroundColor">@color/catalog_filter_background</item>
+        <item name="chipStrokeColor">@color/line</item>
+        <item name="chipStrokeWidth">1dp</item>
+        <item name="checkedIconVisible">false</item>
+        <item name="android:textColor">@color/navigation_text</item>
+    </style>
+    <style name="Widget.JoyLink.StepButton" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:minWidth">48dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:padding">0dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:textSize">22sp</item>
+        <item name="cornerRadius">12dp</item>
     </style>
 </resources>

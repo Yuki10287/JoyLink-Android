@@ -17,6 +17,7 @@ class OrdersFragment : Fragment(R.layout.fragment_orders) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         val binding = FragmentOrdersBinding.bind(view)
+        val viewOwner = viewLifecycleOwner
         val activity = requireActivity() as MainActivity
         val orders = activity.rentalOrders
         val adapter = OrderAdapter(activity::openOrder)
@@ -30,12 +31,13 @@ class OrdersFragment : Fragment(R.layout.fragment_orders) {
         var message: Int? = null
 
         fun render() {
+            if (viewOwner.lifecycle.currentState == Lifecycle.State.DESTROYED) return
             val state = orders.state.value
             val customer = state.customer
             val signedIn = customer != null
             binding.ordersGuest.isVisible = !signedIn
             binding.ordersAccountBar.isVisible = signedIn
-            binding.ordersAccountName.text = customer?.let { getString(R.string.orders_account, it.name) }.orEmpty()
+            binding.ordersAccountName.text = customer?.name.orEmpty()
             binding.ordersList.isVisible = signedIn && displayedCustomer == customer?.id
             binding.ordersPendingButton.isVisible = signedIn && state.attempt != null
             binding.ordersMoreButton.isVisible = signedIn && hasMore
@@ -52,7 +54,7 @@ class OrdersFragment : Fragment(R.layout.fragment_orders) {
             loading = true
             message = if (rows.isEmpty()) R.string.orders_loading else null
             render()
-            viewLifecycleOwner.lifecycleScope.launch {
+            viewOwner.lifecycleScope.launch {
                 try {
                     rentalRequest({ message = it }) {
                         val page = orders.listOrders(customerId, nextPage)
@@ -79,7 +81,7 @@ class OrdersFragment : Fragment(R.layout.fragment_orders) {
             val customerId = orders.state.value.customer?.id ?: return@setOnClickListener
             loading = true
             render()
-            viewLifecycleOwner.lifecycleScope.launch {
+            viewOwner.lifecycleScope.launch {
                 try {
                     rentalRequest({ message = it }) { orders.signOut(customerId) }
                 } finally {
@@ -88,8 +90,8 @@ class OrdersFragment : Fragment(R.layout.fragment_orders) {
                 }
             }
         }
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+        viewOwner.lifecycleScope.launch {
+            viewOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 orders.state.collect { state ->
                     val customerId = state.customer?.id
                     if (customerId != displayedCustomer) {

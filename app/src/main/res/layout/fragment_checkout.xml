@@ -1,90 +1,134 @@
-<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true">
+    android:orientation="vertical">
 
-    <LinearLayout
+    <include android:id="@+id/header" layout="@layout/view_order_header" />
+
+    <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingHorizontal="22dp"
-        android:paddingBottom="22dp">
-
-        <include android:id="@+id/header" layout="@layout/view_order_header" />
-
-        <TextView
-            android:id="@+id/checkout_game"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:textAppearance="@style/Text.JoyLink.Title" />
-
-        <TextView
-            android:id="@+id/checkout_terms"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:textAppearance="@style/Text.JoyLink.Body" />
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
         <LinearLayout
-            android:id="@+id/checkout_address_section"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:background="@drawable/bg_note"
             android:orientation="vertical"
-            android:visibility="gone">
+            android:paddingHorizontal="20dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="20dp">
 
-            <TextView
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/checkout_summary"
+                style="@style/Widget.JoyLink.OrderCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:id="@+id/checkout_game"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:accessibilityHeading="true"
+                        android:textAppearance="@style/Text.JoyLink.Section" />
+
+                    <TextView
+                        android:id="@+id/checkout_terms"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:textAppearance="@style/Text.JoyLink.Muted" />
+
+                    <include android:id="@+id/checkout_total" layout="@layout/view_order_fact" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/checkout_address_section"
+                style="@style/Widget.JoyLink.OrderCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/checkout_address_label"
-                android:textAppearance="@style/Text.JoyLink.Body"
-                android:textStyle="bold" />
+                android:layout_marginTop="12dp"
+                android:visibility="gone">
 
-            <TextView
-                android:id="@+id/checkout_address_state"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:textAppearance="@style/Text.JoyLink.Muted" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
 
-            <RadioGroup
-                android:id="@+id/checkout_addresses"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:saveEnabled="false" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:accessibilityHeading="true"
+                        android:text="@string/checkout_address_label"
+                        android:textAppearance="@style/Text.JoyLink.Section" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/checkout_add_address_button"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/checkout_add_address" />
+                    <TextView
+                        android:id="@+id/checkout_address_state"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="7dp"
+                        android:accessibilityLiveRegion="polite"
+                        android:textAppearance="@style/Text.JoyLink.Muted"
+                        android:visibility="gone" />
+
+                    <RadioGroup
+                        android:id="@+id/checkout_addresses"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:orientation="vertical"
+                        android:saveEnabled="false" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/checkout_add_address_button"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="end"
+                        android:minHeight="48dp"
+                        android:text="@string/checkout_add_address" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
 
-        <TextView
-            android:id="@+id/checkout_hint"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:textAppearance="@style/Text.JoyLink.Muted" />
+    <LinearLayout
+        android:id="@+id/screen_actions"
+        style="@style/Widget.JoyLink.ActionBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
 
         <TextView
             android:id="@+id/checkout_message"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginBottom="6dp"
             android:accessibilityLiveRegion="polite"
             android:textAppearance="@style/Text.JoyLink.Body"
+            android:textColor="@color/accent"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/checkout_hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="5dp"
+            android:gravity="center"
+            android:textAppearance="@style/Text.JoyLink.Muted"
             android:visibility="gone" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/checkout_action"
             style="@style/Widget.JoyLink.PrimaryButton"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp" />
+            android:layout_height="wrap_content" />
     </LinearLayout>
-</androidx.core.widget.NestedScrollView>
+</LinearLayout>

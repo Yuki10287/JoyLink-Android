@@ -5,7 +5,6 @@ import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
-import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -20,6 +19,7 @@ import com.joylink.android.data.normalizeReturnTracking
 import com.joylink.android.ui.CheckoutFragment
 import com.joylink.android.ui.MainActivity
 import com.joylink.android.ui.OrderDetailFragment
+import com.joylink.android.ui.ShippingAddressFragment
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
@@ -79,7 +79,7 @@ class RentalOrdersContractTest {
                 val action = root.findViewById<TextView>(R.id.checkout_action)
                 action != null && action.isEnabled && action.text == root.resources.getString(R.string.checkout_submit)
             }
-            onView(withId(R.id.checkout_action)).perform(scrollTo(), click())
+            onView(withId(R.id.checkout_action)).perform(click())
             waitForUi("打开刚提交的订单详情") { root ->
                 val title = root.findViewById<TextView>(R.id.order_screen_title)
                 title?.text == root.resources.getString(R.string.order_details_title)
@@ -91,6 +91,35 @@ class RentalOrdersContractTest {
             }
         }
         assertEquals("72", repository.state.value.attempt?.orderId)
+        fixture.assertConsumed()
+    }
+
+    @Test
+    fun checkoutOffersToAddAnAddressWhenNoneIsSaved() {
+        val fixture = RentalHttpFixture()
+        val repository = repository(fixture)
+        fixture.expectLogin()
+        fixture.expect("GET", "/api/account/addresses") { succeed(JSONArray()) }
+        runBlocking { repository.signIn("test_customer", "fixture-password") }
+
+        val estimate = requireNotNull(RentalEstimate.calculate("3.00", "40.00", 7))
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val checkout = CheckoutFragment.start("1", "测试卡带", estimate, repository)
+                activity.supportFragmentManager.beginTransaction().setReorderingAllowed(true)
+                    .replace(R.id.fragment_container, checkout, "checkout")
+                    .addToBackStack("checkout").commit()
+            }
+            waitForUi("可添加第一个收货地址") { root ->
+                val action = root.findViewById<TextView>(R.id.checkout_action)
+                action != null && action.isEnabled && action.text == root.resources.getString(R.string.checkout_add_address)
+            }
+            onView(withId(R.id.checkout_action)).perform(click())
+            scenario.onActivity { activity ->
+                val form = activity.supportFragmentManager.findFragmentById(R.id.fragment_container)
+                assertTrue(form is ShippingAddressFragment)
+            }
+        }
         fixture.assertConsumed()
     }
 

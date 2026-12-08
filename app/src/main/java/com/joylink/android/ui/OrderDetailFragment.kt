@@ -41,6 +41,8 @@ class OrderDetailFragment : Fragment(R.layout.fragment_order_detail) {
         suspend fun load(customerId: String, actionError: Int? = null) {
             displayedOrder = null
             binding.orderDetailContent.isVisible = false
+            binding.screenActions.isVisible = false
+            binding.header.orderScreenRefresh.isVisible = false
             binding.orderDetailMessage.showOrderMessage(R.string.orders_loading)
             binding.orderDetailRetry.isVisible = false
             rentalRequest({ error ->
@@ -80,6 +82,7 @@ class OrderDetailFragment : Fragment(R.layout.fragment_order_detail) {
                 if (displayedOrder !== order || orders.state.value.customer?.id != customerId) return@confirmAction
                 binding.orderDetailPrimary.isEnabled = false
                 binding.orderDetailCancel.isEnabled = false
+                binding.header.orderScreenRefresh.isEnabled = false
                 binding.orderDetailMessage.showOrderMessage(R.string.order_action_working)
                 request = scope.launch {
                     var actionError: Int? = null
@@ -99,6 +102,10 @@ class OrderDetailFragment : Fragment(R.layout.fragment_order_detail) {
             displayedOrder?.let { primaryAction(it.summary.status) }?.let(::confirm)
         }
         binding.orderDetailCancel.setOnClickListener { confirm(OrderAction.CANCEL) }
+        binding.header.orderScreenRefresh.setOnClickListener {
+            val customerId = orders.state.value.customer?.id ?: return@setOnClickListener
+            if (request?.isActive != true) request = scope.launch { load(customerId) }
+        }
         binding.orderDetailRetry.setOnClickListener {
             val customer = orders.state.value.customer
             if (customer == null) activity.openLogin()
@@ -112,6 +119,8 @@ class OrderDetailFragment : Fragment(R.layout.fragment_order_detail) {
                     if (id == null) {
                         displayedOrder = null
                         binding.orderDetailContent.isVisible = false
+                        binding.screenActions.isVisible = false
+                        binding.header.orderScreenRefresh.isVisible = false
                         binding.orderDetailMessage.showOrderMessage(R.string.account_required)
                         binding.orderDetailRetry.setText(R.string.account_login)
                         binding.orderDetailRetry.isVisible = true
@@ -148,11 +157,15 @@ class OrderDetailFragment : Fragment(R.layout.fragment_order_detail) {
         binding.orderDetailReturnDue.showFact(R.string.order_label_return_due, order.returnDueAt?.let(::deadline))
         binding.orderDetailReturnTracking.showFact(R.string.order_label_return_tracking, order.returnTracking)
         val primary = primaryAction(summary.status)
+        val canCancel = OrderAction.CANCEL.isAvailable(summary.status)
         binding.orderDetailPrimary.isVisible = primary != null
         binding.orderDetailPrimary.isEnabled = true
         if (primary != null) binding.orderDetailPrimary.setText(actionLabel(primary))
-        binding.orderDetailCancel.isVisible = OrderAction.CANCEL.isAvailable(summary.status)
+        binding.orderDetailCancel.isVisible = canCancel
         binding.orderDetailCancel.isEnabled = true
+        binding.screenActions.isVisible = primary != null || canCancel
+        binding.header.orderScreenRefresh.isVisible = true
+        binding.header.orderScreenRefresh.isEnabled = true
         binding.orderDetailMessage.showOrderMessage(
             message ?: R.string.order_payment_expired.takeIf { order.cancelReason == "PAYMENT_TIMEOUT" },
         )

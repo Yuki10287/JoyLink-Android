@@ -1,36 +1,41 @@
 <resources>
     <string name="app_name">JoyLink</string><string name="discover">发现</string><string name="wishlist">心愿单</string>
-    <string name="brand">JOYLINK</string><string name="catalog_title">卡带库</string>
-    <string name="catalog_count">%1$d 款卡带</string><string name="catalog_refreshing">正在更新目录…</string>
+    <string name="brand">JOYLINK</string><string name="brand_initial">J</string><string name="catalog_title">卡带库</string>
+    <string name="catalog_count">%1$d 款卡带</string>
     <string name="search_hint">搜索游戏名称</string><string name="refresh_catalog">更新卡带目录</string>
     <string name="all">全部</string><string name="adventure">冒险</string><string name="party">聚会</string><string name="casual">休闲</string>
     <string name="wishlist_title">心愿单</string><string name="local_wishlist">仅保存在本机</string>
     <string name="empty_wishlist_title">心愿单还是空的</string>
     <string name="discover_games">浏览卡带</string><string name="no_results_title">还没找到这款游戏</string>
-    <string name="no_results_body">换个关键词，或查看全部卡带。</string><string name="view_all">查看全部</string>
+    <string name="view_all">查看全部</string>
     <string name="back">返回</string><string name="game_details">卡带详情</string><string name="about_game">关于这款游戏</string>
-    <string name="add_wishlist">加入心愿单</string><string name="saved_wishlist">已加入心愿单 · 去看看</string>
-    <string name="write_reason">写下想玩的理由</string><string name="edit_note">编辑备注</string><string name="my_note">我的备注</string>
+    <string name="add_wishlist">加入心愿单</string>
+    <string name="write_reason">写下想玩的理由</string><string name="add_note">添加备注</string><string name="edit_note">编辑备注</string><string name="my_note">我的备注</string>
     <string name="note_placeholder">例如：下次聚会和朋友一起玩…</string><string name="note_empty">写下想玩的理由…</string>
     <string name="save_note">保存备注</string><string name="cancel">取消</string><string name="view_details">查看详情</string>
     <string name="remove_wishlist">移出清单</string><string name="undo">撤销</string><string name="close">关闭</string>
     <string name="added">已加入心愿单</string><string name="removed">已移出心愿单</string><string name="restored">已恢复收藏和备注</string>
     <string name="note_saved">备注已保存</string><string name="note_cleared">备注已清空</string><string name="saved_label">已收藏</string>
-    <string name="reference_price">目录参考价，实际租赁价格与库存以服务端为准</string>
     <string name="offline_detail">正在查看收藏时保存的游戏资料</string>
     <string name="no_description">这款游戏暂时没有简介。</string><string name="loading">正在读取卡带资料…</string>
     <string name="no_game">暂时找不到这款游戏</string>
-    <string name="rental_start">试算租赁费用</string>
+    <string name="detail_tags">%1$s · %2$s\n%3$s</string>
+    <string name="daily_price">¥%1$s / 天</string>
+    <string name="deposit_price">押金 ¥%1$s</string>
+    <string name="detail_stock">参考库存 %1$d 张</string>
+    <string name="detail_no_stock">暂缺库存</string>
+    <string name="detail_saved_at">资料保存于 %1$s</string>
     <string name="rental_title">选择租期</string>
-    <string name="rental_confirm_title">确认费用</string>
-    <string name="rental_days_label">租期（天）</string>
+    <string name="rental_days_heading">租期</string>
+    <string name="rental_days_label">天数</string>
+    <string name="rental_days_range">%1$d–%2$d 天</string>
+    <string name="rental_decrease_days">减少一天</string>
+    <string name="rental_increase_days">增加一天</string>
+    <string name="rental_minus_symbol">−</string>
+    <string name="rental_plus_symbol">+</string>
     <string name="rental_invalid_days">租期须为 %1$d–%2$d 天</string>
     <string name="rental_price_unavailable">暂时无法试算费用，请更新目录后再试。</string>
-    <string name="rental_review">核对费用</string>
-    <string name="rental_edit_days">修改租期</string>
     <string name="rental_currency">¥%1$s</string>
-    <string name="rental_unit_price">参考日租 %1$s / 天</string>
-    <string name="rental_rent">租金（%1$d 天） %2$s</string>
-    <string name="rental_deposit">押金 %1$s</string>
-    <string name="rental_total">预估合计 %1$s</string>
+    <string name="rental_estimated_fees">预估费用</string>
+    <string name="rental_rent_days">租金 · %1$d 天</string>
 </resources>

@@ -3,6 +3,8 @@ package com.joylink.android.ui
 import android.os.Bundle
 import android.view.View
 import androidx.core.os.bundleOf
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
@@ -14,8 +16,8 @@ import com.joylink.android.R
 import com.joylink.android.data.Game
 import com.joylink.android.data.RentalEstimate
 import com.joylink.android.databinding.FragmentRentalBinding
-import java.math.BigDecimal
 import kotlinx.coroutines.launch
+import java.math.BigDecimal
 
 class RentalFragment : Fragment(R.layout.fragment_rental) {
     private val model: JoyLinkViewModel by activityViewModels { JoyLinkViewModel.Factory }
@@ -23,24 +25,23 @@ class RentalFragment : Fragment(R.layout.fragment_rental) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         val binding = FragmentRentalBinding.bind(view)
-        binding.back.setOnClickListener { parentFragmentManager.popBackStack() }
-
+        val activity = requireActivity() as MainActivity
         val args = requireArguments()
-        val gameName = args.getString(GAME_NAME)
-        if (gameName != null) {
-            showConfirmation(binding, gameName, args)
-        } else {
-            showEditor(binding, requireNotNull(args.getString(GAME_ID)))
-        }
-    }
-
-    private fun showEditor(binding: FragmentRentalBinding, gameId: String) {
+        val gameId = args.getString(GAME_ID) ?: return
+        val allowedDays = RentalEstimate.allowedDays
         var game: Game? = null
         var estimate: RentalEstimate? = null
 
+        binding.header.orderScreenTitle.setText(R.string.rental_title)
+        binding.header.orderBack.setOnClickListener { parentFragmentManager.popBackStack() }
+        binding.rentalDaysLayout.helperText = getString(R.string.rental_days_range, allowedDays.first, allowedDays.last)
+        binding.rentalTotal.orderFactValue.setTextAppearance(R.style.Text_JoyLink_Price)
+        binding.rentalDaysInput.setText(args.getInt(RESTORED_DAYS, allowedDays.first).toString())
+
+        fun selectedDays() = binding.rentalDaysInput.text?.toString()?.trim()?.toIntOrNull()
+
         fun updateEstimate() {
-            val days = binding.rentalDaysInput.text?.toString()?.trim()?.toIntOrNull()
-                ?.takeIf { it in RentalEstimate.allowedDays }
+            val days = selectedDays()?.takeIf { it in allowedDays }
             val currentGame = game
             estimate = if (days != null && currentGame != null) {
                 RentalEstimate.calculate(currentGame.dailyRent, currentGame.deposit, days)
@@ -48,23 +49,34 @@ class RentalFragment : Fragment(R.layout.fragment_rental) {
                 null
             }
             binding.rentalDaysLayout.error = if (days == null) {
-                val allowedDays = RentalEstimate.allowedDays
                 getString(R.string.rental_invalid_days, allowedDays.first, allowedDays.last)
             } else {
                 null
             }
-            binding.rentalStatus.isVisible = currentGame != null && days != null && estimate == null
+            binding.rentalMinus.isEnabled = currentGame != null && days != null && days > allowedDays.first
+            binding.rentalPlus.isEnabled = currentGame != null && days != null && days < allowedDays.last
+            binding.rentalDaysInput.isEnabled = currentGame != null
+            binding.rentalStatus.showOrderMessage(
+                R.string.rental_price_unavailable.takeIf { currentGame != null && days != null && estimate == null },
+            )
             binding.rentalAction.isEnabled = estimate != null
             renderEstimate(binding, estimate)
         }
 
-        binding.rentalDaysInput.setText(RentalEstimate.allowedDays.first.toString())
+        fun changeDays(offset: Int) {
+            val newDays = selectedDays()?.plus(offset)?.takeIf { it in allowedDays } ?: return
+            binding.rentalDaysInput.setText(newDays.toString())
+        }
+        binding.rentalMinus.setOnClickListener { changeDays(-1) }
+        binding.rentalPlus.setOnClickListener { changeDays(1) }
         binding.rentalDaysInput.doAfterTextChanged { updateEstimate() }
         binding.rentalAction.setOnClickListener { action ->
             val selection = estimate ?: return@setOnClickListener
             val name = game?.name ?: return@setOnClickListener
             action.isEnabled = false
-            (requireActivity() as MainActivity).confirmRental(gameId, name, selection)
+            binding.rentalDaysInput.clearFocus()
+            ViewCompat.getWindowInsetsController(binding.root)?.hide(WindowInsetsCompat.Type.ime())
+            activity.openCheckout(gameId, name, selection)
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
@@ -72,45 +84,20 @@ class RentalFragment : Fragment(R.layout.fragment_rental) {
                 model.detail(gameId).collect { detail ->
                     game = detail.game
                     binding.rentalGameName.text = detail.game?.name ?: getString(R.string.no_game)
-                    binding.rentalDaysInput.isEnabled = detail.game != null
                     updateEstimate()
                 }
             }
         }
     }
 
-    private fun showConfirmation(binding: FragmentRentalBinding, gameName: String, args: Bundle) {
-        val estimate = RentalEstimate.calculate(
-            dailyRent = args.getString(DAILY_RENT).orEmpty(),
-            deposit = args.getString(DEPOSIT).orEmpty(),
-            days = args.getInt(DAYS),
-        )
-        binding.rentalTitle.setText(R.string.rental_confirm_title)
-        binding.rentalGameName.text = gameName
-        binding.rentalDaysLayout.isVisible = false
-        binding.rentalStatus.isVisible = estimate == null
-        binding.rentalAction.setText(R.string.rental_edit_days)
-        binding.rentalAction.isEnabled = true
-        binding.rentalAction.setOnClickListener { parentFragmentManager.popBackStack() }
-        val gameId = args.getString(GAME_ID)
-        if (gameId != null && estimate != null) {
-            binding.rentalCheckout.isVisible = true
-            binding.rentalCheckout.setOnClickListener {
-                (requireActivity() as MainActivity).openCheckout(gameId, gameName, estimate)
-            }
-        }
-        renderEstimate(binding, estimate)
-    }
-
     private fun renderEstimate(binding: FragmentRentalBinding, estimate: RentalEstimate?) {
         binding.rentalQuote.isVisible = estimate != null
-        binding.rentalUnitPrice.isVisible = estimate != null
         if (estimate == null) return
 
-        binding.rentalUnitPrice.text = getString(R.string.rental_unit_price, currency(estimate.dailyRent))
-        binding.rentalRent.text = getString(R.string.rental_rent, estimate.days, currency(estimate.rent))
-        binding.rentalDeposit.text = getString(R.string.rental_deposit, currency(estimate.deposit))
-        binding.rentalTotal.text = getString(R.string.rental_total, currency(estimate.total))
+        binding.rentalRent.orderFactLabel.text = getString(R.string.rental_rent_days, estimate.days)
+        binding.rentalRent.orderFactValue.text = currency(estimate.rent)
+        binding.rentalDeposit.showFact(R.string.order_label_deposit, currency(estimate.deposit))
+        binding.rentalTotal.showFact(R.string.order_label_total, currency(estimate.total))
     }
 
     private fun currency(amount: BigDecimal): String =
@@ -118,23 +105,10 @@ class RentalFragment : Fragment(R.layout.fragment_rental) {
 
     companion object {
         private const val GAME_ID = "gameId"
-        private const val GAME_NAME = "gameName"
-        private const val DAYS = "days"
-        private const val DAILY_RENT = "dailyRent"
-        private const val DEPOSIT = "deposit"
+        private const val RESTORED_DAYS = "days"
 
-        internal fun editor(gameId: String) = RentalFragment().apply {
+        internal fun forGame(gameId: String) = RentalFragment().apply {
             arguments = bundleOf(GAME_ID to gameId)
-        }
-
-        internal fun confirmation(gameId: String, gameName: String, estimate: RentalEstimate) = RentalFragment().apply {
-            arguments = bundleOf(
-                GAME_ID to gameId,
-                GAME_NAME to gameName,
-                DAYS to estimate.days,
-                DAILY_RENT to estimate.dailyRent.toPlainString(),
-                DEPOSIT to estimate.deposit.toPlainString(),
-            )
         }
     }
 }

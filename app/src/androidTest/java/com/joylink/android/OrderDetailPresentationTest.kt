@@ -54,6 +54,7 @@ class OrderDetailPresentationTest {
                 assertTrue(binding.orderDetailPaymentDue.root.isVisible)
                 assertTrue(binding.orderDetailPrimary.isVisible)
                 assertTrue(binding.orderDetailCancel.isVisible)
+                assertTrue(binding.screenActions.isVisible)
                 assertFalse(binding.orderDetailReturnTracking.root.isVisible)
 
                 val returning = pending.copy(
@@ -67,6 +68,7 @@ class OrderDetailPresentationTest {
                 assertFalse(binding.orderDetailPaymentDue.root.isVisible)
                 assertFalse(binding.orderDetailPrimary.isVisible)
                 assertFalse(binding.orderDetailCancel.isVisible)
+                assertFalse(binding.screenActions.isVisible)
                 assertEquals("SF000002", binding.orderDetailReturnTracking.orderFactValue.text.toString())
                 assertTrue(binding.orderDetailReturnTracking.root.isVisible)
 

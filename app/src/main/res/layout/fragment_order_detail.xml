@@ -1,190 +1,219 @@
-<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true">
+    android:orientation="vertical">
 
-    <LinearLayout
+    <include android:id="@+id/header" layout="@layout/view_order_header" />
+
+    <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingHorizontal="22dp"
-        android:paddingBottom="22dp">
-
-        <include android:id="@+id/header" layout="@layout/view_order_header" />
-
-        <TextView
-            android:id="@+id/order_detail_message"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:accessibilityLiveRegion="polite"
-            android:textAppearance="@style/Text.JoyLink.Body" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/order_detail_retry"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/orders_retry"
-            android:visibility="gone" />
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
         <LinearLayout
-            android:id="@+id/order_detail_content"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:visibility="gone">
+            android:paddingHorizontal="20dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="20dp">
 
-            <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.JoyLink.OrderCard"
+            <TextView
+                android:id="@+id/order_detail_message"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp">
+                android:layout_marginBottom="10dp"
+                android:accessibilityLiveRegion="polite"
+                android:textAppearance="@style/Text.JoyLink.Body"
+                android:visibility="gone" />
 
-                <LinearLayout
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/order_detail_retry"
+                style="@style/Widget.JoyLink.PrimaryButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/orders_retry"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/order_detail_content"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <com.google.android.material.card.MaterialCardView
+                    style="@style/Widget.JoyLink.OrderCard"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="14dp">
+                    android:layout_height="wrap_content">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:id="@+id/order_detail_number"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:textAppearance="@style/Text.JoyLink.Muted" />
-
-                        <TextView
-                            android:id="@+id/order_detail_status"
-                            style="@style/Widget.JoyLink.OrderStatus"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <com.google.android.material.imageview.ShapeableImageView
-                            android:id="@+id/order_detail_cover"
-                            android:layout_width="52dp"
-                            android:layout_height="68dp"
-                            android:layout_marginEnd="12dp"
-                            android:importantForAccessibility="no"
-                            android:scaleType="centerCrop"
-                            android:src="@drawable/ic_placeholder"
-                            app:shapeAppearanceOverlay="@style/Shape.JoyLink.Thumbnail" />
+                        android:orientation="vertical"
+                        android:padding="16dp">
 
                         <LinearLayout
-                            android:layout_width="0dp"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
 
                             <TextView
-                                android:id="@+id/order_detail_games"
-                                android:layout_width="match_parent"
+                                android:id="@+id/order_detail_status"
+                                style="@style/Widget.JoyLink.OrderStatus"
+                                android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:textAppearance="@style/Text.JoyLink.Section" />
+                                android:fontFamily="sans-serif-medium"
+                                android:textSize="16sp" />
 
                             <TextView
-                                android:id="@+id/order_detail_days"
-                                android:layout_width="match_parent"
+                                android:id="@+id/order_detail_number"
+                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="3dp"
+                                android:layout_marginStart="12dp"
+                                android:layout_weight="1"
+                                android:gravity="end"
                                 android:textAppearance="@style/Text.JoyLink.Muted" />
                         </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="14dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.imageview.ShapeableImageView
+                                android:id="@+id/order_detail_cover"
+                                android:layout_width="52dp"
+                                android:layout_height="68dp"
+                                android:layout_marginEnd="12dp"
+                                android:importantForAccessibility="no"
+                                android:scaleType="centerCrop"
+                                android:src="@drawable/ic_placeholder"
+                                app:shapeAppearanceOverlay="@style/Shape.JoyLink.Thumbnail" />
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/order_detail_games"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:textAppearance="@style/Text.JoyLink.Section" />
+
+                                <TextView
+                                    android:id="@+id/order_detail_days"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:textAppearance="@style/Text.JoyLink.Muted" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <include android:id="@+id/order_detail_payment_due" layout="@layout/view_order_fact" />
                     </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
 
-                    <include android:id="@+id/order_detail_payment_due" layout="@layout/view_order_fact" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/order_detail_primary"
-                style="@style/Widget.JoyLink.PrimaryButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:visibility="gone" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/order_detail_cancel"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="@string/order_action_cancel"
-                android:visibility="gone" />
-
-            <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.JoyLink.OrderCard"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp">
-
-                <LinearLayout
+                <com.google.android.material.card.MaterialCardView
+                    style="@style/Widget.JoyLink.OrderCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="14dp">
+                    android:layout_marginTop="12dp">
 
-                    <TextView
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/order_fees_title"
-                        android:textAppearance="@style/Text.JoyLink.Section" />
+                        android:orientation="vertical"
+                        android:padding="16dp">
 
-                    <include android:id="@+id/order_detail_rent" layout="@layout/view_order_fact" />
-                    <include android:id="@+id/order_detail_deposit" layout="@layout/view_order_fact" />
-                    <include android:id="@+id/order_detail_total" layout="@layout/view_order_fact" />
-                    <include android:id="@+id/order_detail_refund" layout="@layout/view_order_fact" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:accessibilityHeading="true"
+                            android:text="@string/order_fees_title"
+                            android:textAppearance="@style/Text.JoyLink.Section" />
 
-            <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.JoyLink.OrderCard"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp">
+                        <include android:id="@+id/order_detail_rent" layout="@layout/view_order_fact" />
+                        <include android:id="@+id/order_detail_deposit" layout="@layout/view_order_fact" />
 
-                <LinearLayout
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginTop="10dp"
+                            android:background="@color/line" />
+
+                        <include android:id="@+id/order_detail_total" layout="@layout/view_order_fact" />
+                        <include android:id="@+id/order_detail_refund" layout="@layout/view_order_fact" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.card.MaterialCardView
+                    style="@style/Widget.JoyLink.OrderCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="14dp">
+                    android:layout_marginTop="12dp">
 
-                    <TextView
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/order_delivery_title"
-                        android:textAppearance="@style/Text.JoyLink.Section" />
+                        android:orientation="vertical"
+                        android:padding="16dp">
 
-                    <TextView
-                        android:id="@+id/order_detail_delivery"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:textAppearance="@style/Text.JoyLink.Body" />
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:accessibilityHeading="true"
+                            android:text="@string/order_delivery_title"
+                            android:textAppearance="@style/Text.JoyLink.Section" />
 
-                    <include android:id="@+id/order_detail_shipped" layout="@layout/view_order_fact" />
-                    <include android:id="@+id/order_detail_return_due" layout="@layout/view_order_fact" />
-                    <include android:id="@+id/order_detail_return_tracking" layout="@layout/view_order_fact" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+                        <TextView
+                            android:id="@+id/order_detail_delivery"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="7dp"
+                            android:textAppearance="@style/Text.JoyLink.Body" />
 
+                        <include android:id="@+id/order_detail_shipped" layout="@layout/view_order_fact" />
+                        <include android:id="@+id/order_detail_return_due" layout="@layout/view_order_fact" />
+                        <include android:id="@+id/order_detail_return_tracking" layout="@layout/view_order_fact" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
         </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+    <LinearLayout
+        android:id="@+id/screen_actions"
+        style="@style/Widget.JoyLink.ActionBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="end|center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/order_detail_primary"
+            style="@style/Widget.JoyLink.PrimaryButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/order_detail_cancel"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:minHeight="48dp"
+            android:text="@string/order_action_cancel"
+            android:textColor="@color/muted"
+            android:visibility="gone" />
     </LinearLayout>
-</androidx.core.widget.NestedScrollView>
+</LinearLayout>

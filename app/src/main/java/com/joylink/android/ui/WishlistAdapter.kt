@@ -16,11 +16,10 @@ class WishlistAdapter(private val open: (String) -> Unit, private val edit: (Str
     override fun onBindViewHolder(holder: Holder, position: Int) = with(holder.binding) {
         val entry = getItem(position); val game = entry.game
         name.text = game.name; meta.text = "${game.categoryName} · ${game.playersLabel}"; price.text = "¥${game.dailyRent} /天"
-        cover.showCover(game); cover.contentDescription = "查看${game.name}详情"
+        cover.showCover(game)
         note.text = entry.note.ifBlank { root.context.getString(R.string.note_empty) }
         editNote.contentDescription = "编辑${game.name}的备注"
         remove.contentDescription = "移除${game.name}"
-        cover.setOnClickListener { open(game.id) }; name.setOnClickListener { open(game.id) }
         details.setOnClickListener { open(game.id) }; editNote.setOnClickListener { edit(game.id) }
         remove.setOnClickListener { remove(game.id) }
     }

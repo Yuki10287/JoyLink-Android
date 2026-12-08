@@ -2,11 +2,13 @@ package com.joylink.android.ui
 
 import android.os.Bundle
 import android.content.res.Configuration
+import android.view.View
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.Lifecycle
@@ -43,12 +45,17 @@ class MainActivity : AppCompatActivity() {
         rootTab = savedInstanceState?.getInt("rootTab", R.id.nav_catalog) ?: R.id.nav_catalog
         binding.bottomNav.selectedItemId = rootTab
         binding.bottomNav.setOnItemSelectedListener { item -> showRoot(item.itemId); true }
+        supportFragmentManager.addOnBackStackChangedListener(::updateBottomNavigation)
         if (savedInstanceState == null) showRoot(rootTab)
+        updateBottomNavigation()
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { model.events.collect { event ->
-                    Snackbar.make(binding.root, event.text, if(event.undo == null) Snackbar.LENGTH_SHORT else Snackbar.LENGTH_LONG)
-                        .setAnchorView(binding.bottomNav).apply {
+                    val anchor = binding.bottomNav.takeIf { it.isShown }
+                        ?: binding.fragmentContainer.findViewById<View>(R.id.screen_actions)?.takeIf { it.isShown }
+                    Snackbar.make(binding.root, event.text, if (event.undo == null) Snackbar.LENGTH_SHORT else Snackbar.LENGTH_LONG)
+                        .apply {
+                            if (anchor != null) setAnchorView(anchor)
                             event.undo?.let { entry -> setAction(R.string.undo) { model.restore(entry) } }
                         }.show()
                 } }
@@ -59,6 +66,10 @@ class MainActivity : AppCompatActivity() {
             }
         }
     }
+    private fun updateBottomNavigation() {
+        binding.bottomNav.isVisible = supportFragmentManager.backStackEntryCount == 0
+    }
+
     private fun showRoot(tab: Int) {
         val tag = when (tab) {
             R.id.nav_wishlist -> "wishlist"
@@ -83,10 +94,7 @@ class MainActivity : AppCompatActivity() {
         push(detail, "detail")
     }
     internal fun openRental(gameId: String) {
-        push(RentalFragment.editor(gameId), "rental")
-    }
-    internal fun confirmRental(gameId: String, gameName: String, estimate: RentalEstimate) {
-        push(RentalFragment.confirmation(gameId, gameName, estimate), "rental-confirmation")
+        push(RentalFragment.forGame(gameId), "rental")
     }
     internal fun openCheckout(gameId: String, gameName: String, estimate: RentalEstimate) {
         push(CheckoutFragment.start(gameId, gameName, estimate), "checkout")
@@ -119,7 +127,6 @@ class MainActivity : AppCompatActivity() {
             .replace(R.id.fragment_container, fragment, tag)
             .addToBackStack(tag).commit()
     }
-    fun showWishlist() { binding.bottomNav.selectedItemId = R.id.nav_wishlist }
     fun showCatalog() { binding.bottomNav.selectedItemId = R.id.nav_catalog }
     fun editNote(id: String) {
         if(supportFragmentManager.findFragmentByTag("note") == null)

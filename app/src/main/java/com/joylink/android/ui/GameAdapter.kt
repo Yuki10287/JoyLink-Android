@@ -18,7 +18,7 @@ class GameAdapter(private val open: (String) -> Unit, private val toggle: (GameC
         with(holder.binding) {
             name.text = game.name; meta.text = "${game.categoryName} · ${game.playersLabel}"; price.text = "¥${game.dailyRent} /天"
             cover.showCover(game); cover.contentDescription = "查看${game.name}详情"
-            cover.setOnClickListener { open(game.id) }; name.setOnClickListener { open(game.id) }
+            root.setOnClickListener { open(game.id) }
             favorite.setIconResource(if(row.favorite) R.drawable.ic_heart_filled else R.drawable.ic_heart)
             favorite.contentDescription = (if(row.favorite) "取消收藏" else "收藏") + game.name
             favorite.setOnClickListener {

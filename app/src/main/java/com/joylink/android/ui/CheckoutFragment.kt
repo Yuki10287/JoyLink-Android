@@ -48,6 +48,7 @@ class CheckoutFragment internal constructor(
 
         binding.header.orderScreenTitle.setText(R.string.checkout_title)
         binding.header.orderBack.setOnClickListener { parentFragmentManager.popBackStack() }
+        binding.checkoutTotal.orderFactValue.setTextAppearance(R.style.Text_JoyLink_Price)
         binding.checkoutAddAddressButton.setOnClickListener { activity.openShippingAddress() }
 
         fun render() {
@@ -55,44 +56,48 @@ class CheckoutFragment internal constructor(
             val state = orders.state.value
             val pending = state.attempt
             val showAddresses = state.customer != null && pending == null && gameId != null
+            val rentalDays = pending?.request?.days ?: days.takeIf { gameId != null }
+            val addressesEmpty = addresses?.isEmpty() == true
+            binding.checkoutSummary.isVisible = gameId != null || pending != null
             binding.checkoutAddressSection.isVisible = showAddresses
             binding.checkoutGame.text = pending?.gameName ?: gameName.orEmpty()
             binding.checkoutGame.isVisible = binding.checkoutGame.text.isNotBlank()
-            binding.checkoutTerms.text = when {
-                pending != null -> getString(R.string.checkout_days, pending.request.days)
-                gameId != null -> getString(R.string.checkout_estimate, days, estimate)
-                else -> ""
-            }
-            binding.checkoutTerms.isVisible = binding.checkoutTerms.text.isNotBlank()
+            binding.checkoutTerms.text = rentalDays?.let { getString(R.string.checkout_days, it) }.orEmpty()
+            binding.checkoutTerms.isVisible = rentalDays != null
+            val total = estimate.takeIf { gameId != null && pending == null && it.isNotBlank() }
+            binding.checkoutTotal.showFact(R.string.checkout_estimate_label, total?.let { getString(R.string.rental_currency, it) })
             binding.checkoutAddressState.showOrderMessage(when {
                 readingAddresses -> R.string.checkout_addresses_loading
                 addresses == null -> R.string.checkout_addresses_unavailable
-                addresses.orEmpty().isEmpty() -> R.string.checkout_addresses_empty
+                addressesEmpty -> R.string.checkout_addresses_empty
                 else -> null
             })
-            binding.checkoutAddAddressButton.isEnabled = !busy && addresses != null
+            binding.checkoutAddAddressButton.isVisible = !addresses.isNullOrEmpty()
+            binding.checkoutAddAddressButton.isEnabled = !busy
             for (index in 0 until binding.checkoutAddresses.childCount) {
                 binding.checkoutAddresses.getChildAt(index).isEnabled = !busy
             }
             binding.checkoutMessage.showOrderMessage(message)
             binding.checkoutHint.showOrderMessage(when {
-                state.customer == null -> R.string.checkout_sign_in_hint
+                state.customer == null -> null
                 busy && !readingAddresses -> R.string.checkout_submitting
                 pending?.orderId != null -> null
                 pending != null -> R.string.checkout_pending_hint
-                gameId == null -> R.string.checkout_no_pending
-                else -> R.string.checkout_submit_hint
+                showAddresses && !addresses.isNullOrEmpty() && selectedAddressId != null -> R.string.checkout_submit_hint
+                else -> null
             })
             binding.checkoutAction.setText(when {
-                state.customer == null -> R.string.account_login
+                state.customer == null -> R.string.checkout_login
                 pending?.orderId != null -> R.string.checkout_view_order
                 pending != null -> R.string.checkout_retry_pending
                 gameId == null -> R.string.checkout_view_orders
                 addresses == null -> R.string.orders_retry
+                addressesEmpty -> R.string.checkout_add_address
                 else -> R.string.checkout_submit
             })
+            binding.screenActions.isVisible = !readingAddresses
             binding.checkoutAction.isEnabled = !busy &&
-                (!showAddresses || addresses == null || selectedAddressId != null)
+                (!showAddresses || addresses == null || addressesEmpty || selectedAddressId != null)
         }
 
         fun showAddresses(list: List<ShippingAddress>) {
@@ -106,9 +111,8 @@ class CheckoutFragment internal constructor(
             selectedAddressId = selected?.id
             val ids = mutableMapOf<Int, String>()
             for (address in list) {
-                val choice = MaterialRadioButton(requireContext()).apply {
+                val choice = (layoutInflater.inflate(R.layout.item_checkout_address, radio, false) as MaterialRadioButton).apply {
                     id = View.generateViewId()
-                    isSaveEnabled = false
                     text = getString(R.string.order_delivery_address, address.recipient, address.phone, address.address)
                 }
                 ids[choice.id] = address.id
@@ -180,6 +184,7 @@ class CheckoutFragment internal constructor(
                 pending != null -> submit { orders.resumeOrder(customer.id) }
                 gameId == null -> activity.showOrders()
                 addresses == null -> loadAddresses(customer.id)
+                addresses?.isEmpty() == true -> activity.openShippingAddress()
                 addressId != null && days in RentalEstimate.allowedDays -> submit {
                     orders.placeOrder(customer.id, CheckoutRequest(gameId, days, addressId), gameName.orEmpty())
                 }

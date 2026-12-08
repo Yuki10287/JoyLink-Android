@@ -3,6 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:minHeight="56dp"
+    android:paddingHorizontal="8dp"
     android:gravity="center_vertical"
     android:orientation="horizontal">
 
@@ -16,7 +17,18 @@
 
     <TextView
         android:id="@+id/order_screen_title"
-        android:layout_width="wrap_content"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:textAppearance="@style/Text.JoyLink.Title" />
+        android:layout_weight="1"
+        android:accessibilityHeading="true"
+        android:textAppearance="@style/Text.JoyLink.Toolbar" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/order_screen_refresh"
+        style="@style/Widget.JoyLink.IconButton"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:contentDescription="@string/orders_refresh"
+        android:visibility="gone"
+        app:icon="@drawable/ic_refresh" />
 </LinearLayout>

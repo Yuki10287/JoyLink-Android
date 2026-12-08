@@ -46,16 +46,13 @@ class CatalogFragment : Fragment() {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { model.catalog.collect { state ->
                     adapter.submitList(state.cards)
-                    b.resultCount.text = getString(R.string.catalog_count, state.cards.size)
+                    val filtered = model.query.value.isNotBlank() || model.category.value != "全部"
+                    b.resultCount.isVisible = state.ready && filtered && state.cards.isNotEmpty()
+                    if (b.resultCount.isVisible) b.resultCount.text = getString(R.string.catalog_count, state.cards.size)
                     b.empty.isVisible = state.ready && state.cards.isEmpty()
                     b.progress.isVisible = state.refreshing || !state.ready
                     b.refresh.isEnabled = state.ready && !state.refreshing
-                    val status = when {
-                        !state.ready -> getString(R.string.loading)
-                        state.refreshing -> getString(R.string.catalog_refreshing)
-                        else -> state.error
-                    }
-                    b.resultCount.isVisible = state.ready
+                    val status = if (state.ready) state.error else getString(R.string.loading)
                     b.catalogStatus.text = status.orEmpty()
                     b.catalogStatus.isVisible = status != null
                 } }
